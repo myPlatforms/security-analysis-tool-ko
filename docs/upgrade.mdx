@@ -1,0 +1,54 @@
+---
+sidebar_position: 4
+---
+import Admonition from '@theme/Admonition';
+
+{/* 한국어 번역본 — 원문(수정 전): https://github.com/databricks-industry-solutions/security-analysis-tool · Databricks License에 따라 번역·재배포됨 */}
+
+# SAT 업그레이드
+
+이 페이지에서는 기존 SAT 설치를 최신 버전으로 업그레이드할 때 예상할 수 있는 동작 변경 사항을 다룹니다. SAT는 자동으로 업그레이드되지 않습니다. 이유는 [FAQ](./faq.mdx#sat-deployment-and-support)를 참조하세요.
+
+## 0.7.x에서 0.8.0으로 업그레이드
+
+### 해야 할 일
+
+0.8.0 템플릿, 새로운 검사 및 SDK 업데이트를 받기 위해 일반적인 설치 경로를 통해 다시 배포합니다:
+
+- **Standard install:** `release/0.8.0` 태그의 새 클론에서 `./install.sh`을 다시 실행합니다.
+- **Terraform install:** 업데이트된 모듈에 대해 `terraform apply`를 실행합니다.
+- **DABS bundle (advanced):** 저장소 루트에서 `databricks bundle deploy`를 실행합니다.
+
+### 업그레이드 후 확인할 사항
+
+<Admonition type="info" title="Permissions Analysis 앱에 대한 일회성 동의 재촉구">
+Permissions Analysis 앱은 이제 on-behalf-of-user (OBO) 인증을 사용하므로 Unity Catalog가 각 호출자의 Permissions Analysis 테이블에 대한 권한을 적용합니다. 필요한 `sql` 범위는 SAT 설치 시 자동으로 설정됩니다. **업그레이드 전에 앱을 연 기존 사용자는 일회성 "missing sql scope" 배너를 한 번 볼 수 있습니다** — 프라이빗/시크릿 창에서 앱을 열거나 워크스페이스 도메인의 쿠키를 지워 새로운 OAuth 동의 프롬프트를 트리거할 때까지. 새로운 사용자는 첫 번째 열기에서 동의가 자동으로 실행되므로 프롬프트를 볼 수 없습니다.
+
+[Permissions Analysis 페이지](./functionality/permissions-analysis.mdx)의 전체 설정; [Troubleshooting](./troubleshooting.mdx)의 해결 방법 세부 정보.
+</Admonition>
+
+<Admonition type="info" title="대시보드 검사 개수 증가">
+0.8.0은 데이터 보호, 거버넌스, ID 및 액세스, 네트워크 보안 및 정보 범주에 걸쳐 새로운 보안 검사를 추가합니다. 업그레이드 후 드라이버가 처음 실행될 때 대시보드 행이 증가합니다. 새로운 결과를 보안 기준선에 비교하여 검토하세요. 일부는 이전에 측정되지 않은 편차를 드러낼 수 있습니다. [Usage → Modifying Security Best Practices](./usage.mdx#modifying-security-best-practices)의 `7. update_sat_check_configuration` 노트북을 통해 검사를 비활성화할 수 있습니다.
+</Admonition>
+
+<Admonition type="info" title="IA-9는 더 이상 Azure에서 평가되지 않음">
+**IA-9**("Service principal client secrets not stale")는 이제 AWS 및 GCP에서만 평가됩니다. Azure 서비스 주체는 일반적으로 Microsoft Entra ID에서 관리되며 해당 OAuth 자격증명은 거기에 있으며 Databricks에는 없습니다. 따라서 Databricks API는 Azure 배포의 시크릿 회전 상태에 대한 대표적인 보기를 반환하지 않습니다. 오해의 소지가 있는 "pass" 결과를 피하기 위해 이 검사는 Azure의 구성 수준에서 비활성화됩니다. AWS 및 GCP 동작은 변경되지 않습니다.
+
+Azure 대시보드에서 이전보다 적은 Identity & Access 행을 보면 이것이 그 이유입니다.
+</Admonition>
+
+<Admonition type="info" title="NS-14는 'egress blocked'를 통과 상태로 읽음">
+<strong>NS-14</strong>는 새로운 실시간 동작 검사입니다. SAT 드라이버 컴퓨팅에서 실행되고 공개된 대상의 작은 세트를 탐지하여 아웃바운드 트래픽이 실제로 이스케이프되는지 확인합니다. 제한적인 이그레스 제어가 있는 네트워크에서 탐지는 <em>예상되는</em> 실패 — 그것이 통과 상태입니다. 워크스페이스가 제대로 잠겨 있고 NS-14가 "egress blocked"를 보고하는 경우 조치가 필요하지 않습니다.
+</Admonition>
+
+### 기타 업그레이드 참고 사항
+
+- **SDK version**: SAT 0.8.0은 `dbl_sat_sdk-0.1.51`을 제공합니다. 다시 배포하면 자동으로 선택됩니다. 수동 설치는 `lib/`의 휠을 참조해야 합니다.
+- **Serverless compute**: SAT 작업 및 Permissions Analysis 앱은 DABS 및 Terraform 설치 전체에서 예측 가능한 동작을 위해 <strong>Environment v5</strong>로 고정됩니다.
+- **Secret scanner coverage**: FUSE 마운트 경로를 통해 참조되는 클러스터 초기화 스크립트는 이제 `spark_env_vars`와 함께 스캔됩니다. [Cluster Secrets Scanning](./functionality/cluster-secrets-scanning.mdx)을 참조하세요.
+
+### 뭔가 잘못 보이면
+
+- 클라우드에 대한 진단 노트북(`notebooks/diagnosis/sat_diagnosis_<cloud>.py`)을 실행합니다. [Troubleshooting](./troubleshooting.mdx)을 참조하세요.
+- Permissions Analysis 동의 배너, 누락된 UC SELECT 및 NS-14 예상된 동작에 대해 [Troubleshooting](./troubleshooting.mdx) 페이지에서 항목을 확인합니다.
+- 다루지 않은 내용을 찾으면 [GitHub Issue](https://github.com/databricks-industry-solutions/security-analysis-tool/issues)를 엽니다.

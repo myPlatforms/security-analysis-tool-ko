@@ -1,0 +1,28 @@
+name: Deploy to GitHub Pages (manual)
+
+# 참고: GitHub 호스티드 러너에서 npm 설치가 이 의존성 트리에 대해
+# 간헐적으로 크래시("Exit handler never called")하여, 기본 배포는
+# 로컬 빌드 → gh-pages 푸시(README 참조)로 수행합니다.
+# 이 워크플로는 수동 실행(workflow_dispatch)으로만 시도합니다.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx docusaurus build
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./build

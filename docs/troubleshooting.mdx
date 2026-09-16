@@ -1,0 +1,171 @@
+---
+sidebar_position: 7
+---
+import AccordionItem from '@site/src/components/AccordionItem';
+import Admonition from '@theme/Admonition';
+
+{/* 한국어 번역본 — 원문(수정 전): https://github.com/databricks-industry-solutions/security-analysis-tool · Databricks License에 따라 번역·재배포됨 */}
+
+# 문제 해결
+
+SAT에 문제가 있습니까? 이 가이드를 통해 일반적인 문제를 해결할 수 있습니다. 아래의 문제를 클릭하면 해결 방법이 표시됩니다.
+
+## 진단 노트북
+
+<Admonition type="tip" title="빠른 진단">
+각 클라우드 플랫폼에 대한 진단 노트북을 사용하여 SAT 설정을 문제 해결할 수 있습니다.
+
+**적절한 진단 노트북을 실행하려면:**
+1. Workspace → Applications → SAT → files → notebooks → diagnosis 폴더로 이동합니다
+2. 클라우드 제공자에 해당하는 노트북을 열고 실행합니다
+
+**사용 가능한 진단 노트북:**
+- [SAT AWS 문제 해결 노트북](https://github.com/databricks-industry-solutions/security-analysis-tool/blob/main/notebooks/diagnosis/sat_diagnosis_aws.py)
+- [SAT Azure 문제 해결 노트북](https://github.com/databricks-industry-solutions/security-analysis-tool/blob/main/notebooks/diagnosis/sat_diagnosis_azure.py)
+- [SAT GCP 문제 해결 노트북](https://github.com/databricks-industry-solutions/security-analysis-tool/blob/main/notebooks/diagnosis/sat_diagnosis_gcp.py)
+</Admonition>
+
+---
+
+## 일반적인 문제
+
+<AccordionItem question="시크릿이 잘못 구성됨 - 시크릿이 범위와 함께 존재하지 않음">
+
+**오류:**
+
+```
+Secret does not exist with scope: sat_scope and key: sat_tokens
+```
+
+**해결:**
+
+올바른 이름으로 토큰이 구성되었는지 확인하고 구성과 비교하여 나열합니다.
+
+```bash
+databricks --profile e2-sat secrets list-secrets sat_scope
+```
+
+</AccordionItem>
+
+<AccordionItem question="방화벽이 Databricks Accounts Console을 차단 - 연결 재설정 오류">
+
+**오류:**
+
+```
+Traceback (most recent call last): 
+File "/databricks/python/lib/python3.8/site-packages/urllib3/connectionpool.py", line 670, in urlopen  
+httplib_response = self._make_request(  
+File "/databricks/python/lib/python3.8/site-packages/urllib3/connectionpool.py", line 381, in _make_request  
+self._validate_conn(conn)  
+File "/databricks/python/lib/python3.8/site-packages/urllib3/connectionpool.py", line 978, in _validate_conn  
+conn.connect()  
+File "/databricks/python/lib/python3.8/site-packages/urllib3/connection.py", line 362, in connect  
+self.sock = ssl_wrap_socket(  
+File "/databricks/python/lib/python3.8/site-packages/urllib3/util/ssl_.py", line 386, in ssl_wrap_socket  
+return context.wrap_socket(sock, server_hostname=server_hostname)  
+File "/usr/lib/python3.8/ssl.py", line 500, in wrap_socket  
+return self.sslsocket_class._create(  
+File "/usr/lib/python3.8/ssl.py", line 1040, in _create  
+return self.do_handshake()  
+File "/usr/lib/python3.8/ssl.py", line 1309, in do_handshake  
+self._sslobj.do_handshake() 
+ConnectionResetError: [Errno 104] Connection reset by peer 
+During handling of the above exception, another exception occurred:
+```
+
+**해결:**
+
+노트북에서 다음 명령을 실행하여 연결을 테스트합니다:
+
+```bash
+%sh 
+curl -X GET -H "Authorization: Basic /<base64 of userid:password/>" -H "Content-Type: application/json" https://accounts.cloud.databricks.com/api/2.0/accounts/<account_id>/workspaces
+```
+
+또는
+
+```bash
+%sh 
+curl -u 'user:password' -X GET "Content-Type: application/json" https://accounts.cloud.databricks.com/api/2.0/accounts/<account_id>/workspaces
+```
+
+워크스페이스의 깔끔한 JSON 목록이 표시되지 않으면 accounts console에 대한 호출을 차단하는 방화벽 문제가 있을 가능성이 높습니다. 인프라 팀에 `accounts.cloud.databricks.com`을 허용 목록에 추가하도록 요청하세요. NAT 게이트웨이의 개인 IPv4 주소를 IP 허용 목록에 추가했는지 확인하세요.
+
+</AccordionItem>
+
+<AccordionItem question="Permissions Analysis 앱이 0.8.0으로 업그레이드한 후 'missing sql scope' 배너를 표시합니다">
+
+Permissions Analysis 앱은 0.8.0에서 on-behalf-of-user (OBO) 인증을 사용합니다. 필요한 `sql` 범위는 SAT 설치 템플릿에 선언되어 있지만 각 사용자는 업그레이드 후 처음 열 때 범위에 동의해야 합니다. 업그레이드 전에 앱을 열었다면 브라우저 세션에는 `sql` 없이 캐시된 동의 권한이 있으며 배너가 표시됩니다.
+
+**해결책(순서대로 시도):**
+
+1. 프라이빗/시크릿 창에서 앱 URL을 열어서 새로운 동의 프롬프트를 트리거합니다.
+2. 또는 일반 브라우저에서 워크스페이스 도메인의 쿠키를 지운 다음 앱을 다시 엽니다.
+3. 또는 계정 프로필에서 이전 권한 부여를 취소합니다(워크스페이스에 "Linked apps" 목록이 표시되는 경우) 그런 다음 다시 엽니다.
+
+전체 배경 및 영구 설정은 [Permissions Analysis 페이지](./functionality/permissions-analysis.mdx#user-authorization)에 있습니다.
+
+</AccordionItem>
+
+<AccordionItem question="Permissions Analysis 앱이 'SAT permissions analysis 스키마를 읽을 수 있는 권한이 없습니다' 표시합니다">
+
+0.8.0에서 앱은 호출 사용자로 Statement Execution을 실행하므로 Unity Catalog는 Permissions Analysis 테이블에 대한 사용자의 권한을 적용합니다. 사용자가 해당 테이블에 대해 `SELECT`를 갖지 않으면 앱은 SQL 오류 대신 친화적인 배너를 렌더링합니다.
+
+**해결:**  관리자가 앱을 사용해야 하는 사용자 또는 그룹에 세 테이블에 대한 `SELECT`를 부여합니다. `<catalog>` 및 `<schema>`를 SAT 설치 중에 사용한 값으로 바꾸세요:
+
+```sql
+GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_vertices             TO `<admin_group>`;
+GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_edges                TO `<admin_group>`;
+GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_collection_metadata  TO `<admin_group>`;
+```
+
+</AccordionItem>
+
+<AccordionItem question="NS-14 (egress control)가 제한된 egress가 있는 워크스페이스에서 'egress blocked'를 보고합니다">
+
+NS-14는 실시간 동작 검사입니다. SAT 드라이버 컴퓨팅에서 실행되고 공개된 대상의 작은 목록을 탐지하여 아웃바운드 트래픽에 도달할 수 있는지 확인합니다. 적절히 제한된 egress 네트워크에서 탐지는 <em>예상되는</em> 실패이며 <strong>검사의 통과 상태</strong>입니다: egress 제어가 작업을 수행하고 있습니다.
+
+네트워크 정책이나 방화벽 규칙을 구성하여 아웃바운드 트래픽을 제한한 워크스페이스에서 NS-14가 "egress blocked"를 보고하는 경우 조치가 필요하지 않습니다.
+
+</AccordionItem>
+
+<AccordionItem question="오프라인 라이브러리 설치 - PyPI 액세스 없음">
+
+워크스페이스에 PyPI에 대한 액세스 권한이 없으면 다음 단계를 따라 필요한 라이브러리를 수동으로 설치합니다:
+
+**단계:**
+
+1. 노트북 `notebooks/utils/initialize`에 지정된 `dbl_sat_sdk` 버전을 PyPi에서 다운로드합니다:
+   ```
+   https://pypi.org/project/dbl-sat-sdk/
+   ```
+
+2. `dbl_sat_sdk-w.x.y-py3-none-any.whl`을 `dbfs` 위치에 업로드합니다. `databricks-cli`을 업로드 메커니즘 중 하나로 사용할 수 있습니다. 예를 들어:
+   ```bash
+   databricks --profile e2-satfs cp /localdrive/whlfile/dbl_sat_sdk-w.x.y-py3-none-any.whl dbfs:/FileStore/wheels/
+   ```
+
+3. 또한 다음 휠 파일을 다운로드하고 위와 같이 `dbfs` 위치에 업로드합니다:
+   ```
+   https://github.com/databricks-industry-solutions/security-analysis-tool/tree/main/docs/wheels
+   ```
+
+4. 모든 휠 파일을 워크스페이스의 `/FileStore/wheels`에 업로드합니다.
+
+5. 다음을 실행하여 모든 파일이 있는지 확인합니다:
+   ```python
+   %fs ls /FileStore/wheels
+   ```
+
+6. 그런 다음 노트북 `install_sat_sdk`의 셀을 다음으로 변경합니다:
+   ```python
+   %pip install msal --find-links /Volumes/{catalog}/{schema}/{volume_name}/msal-1.22.0-py2.py3-none-any.whl
+   
+   %pip install dbl-sat-sdk==0.1.37 --find-links /Volumes/{catalog}/{schema}/{volume_name}/dbl_sat_sdk-0.1.37-py3-none-any.whl
+   ```
+
+7. 위 라이브러리의 버전이 일치하는지 확인합니다.
+
+</AccordionItem>
+
+---

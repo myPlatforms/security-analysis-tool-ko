@@ -1,0 +1,243 @@
+---
+sidebar_position: 3
+---
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import Admonition from '@theme/Admonition';
+import AccordionItem from '@site/src/components/AccordionItem';
+
+{/* 한국어 번역본 — 원문(수정 전): https://github.com/databricks-industry-solutions/security-analysis-tool · Databricks License에 따라 번역·재배포됨 */}
+
+# Permissions Analysis
+
+Permissions Analysis는 SAT의 검증된 구성 보안 검사를 Databricks 계정 전체의 종합적 "누가 어떤 리소스에 접근할 수 있는가"로 확장하는 그래프 기반 권한 분석 도구입니다.
+
+<Admonition type="warning" title="중요 고려사항">
+Permissions Analysis는 불완전하고 시점별 데이터를 가질 수 있습니다. 산출물은 가시성 및 감사 보조이지 권위 있는 규정 준수 결정이 아닙니다.
+</Admonition>
+
+## Permissions Analysis의 역할
+
+Permissions Analysis는 Databricks 권한을 쿼리 가능한 그래프 데이터베이스로 변환하여 다음을 가능하게 합니다:
+
+- **접근 패턴 쿼리**: 사용자/그룹/service principal이 접근할 수 있는 모든 리소스를 찾습니다(그룹 멤버십 및 상위 리소스 상속을 통한 간접 접근 포함).
+- **역 조회 보안**: 특정 리소스에 접근할 수 있는 모든 보안 주체(사용자, 그룹, service principal)를 발견합니다.
+- **권한 상승 경로 탐지**: 모든 보안 주체에서 관리자 역할(Account Admin, Metastore Admin, Workspace Admin, Catalog Owner)로의 경로를 찾아 권한 상승 위험을 파악합니다.
+- **사칭 위험 분석**: 상승된 service principal로 실행되는 작업 또는 클러스터를 수정할 수 있는 사용자를 찾아 측면 이동 기회를 발견합니다.
+- **규정 준수 보고 생성**: 과도하게 특권이 있는 사용자, 고아 리소스, 높은 위험 보안 주체를 보여주는 감사 준비 보고서를 생성합니다.
+
+## 일반적 사용 사례
+
+<AccordionItem question="접근 감사 - 특정 리소스에 접근할 수 있는 모든 보안 주체 파악">
+
+**과제:** 수동 검증에는 45분 이상이 소요되며 중첩 그룹 멤버십을 놓칠 수 있습니다.
+
+**해결책:** Permissions Analysis는 그룹 멤버십 및 상속을 통한 간접 접근 경로를 포함하여 특정 리소스에 접근할 수 있는 모든 보안 주체를 보여주는 즉시 역 조회를 제공합니다.
+
+</AccordionItem>
+
+<AccordionItem question="권한 상승 평가 - 보안 주체가 관리자 역할에 도달할 수 있는지 결정">
+
+**과제:** 수동 검증을 위해서는 잠재적 상승 경로를 파악하기 위해 수십 개의 관계를 통과하는 것이 필요합니다.
+
+**해결책:** Permissions Analysis는 전체 공격 표면을 매핑하여 명백한 경로뿐 아니라 모든 보안 주체에서 관리자 역할(Account Admin, Metastore Admin, Workspace Admin, Catalog Owner)로의 모든 경로를 파악합니다.
+
+</AccordionItem>
+
+<AccordionItem question="영향 범위 평가 - service principal이 손상되었을 경우 영향 평가">
+
+**과제:** 자격증명을 취소하기 전에 접근 가능한 리소스 및 실행 중인 작업을 결정하려면 광범위한 조사가 필요합니다.
+
+**해결책:** Permissions Analysis는 그래프를 쿼리하여 테이블, 모델, 클러스터, 웨어하우스 및 손상된 정체성으로 실행 중인 작업을 포함하여 보안 주체가 접근할 수 있는 모든 리소스를 보여줍니다.
+
+</AccordionItem>
+
+<AccordionItem question="고아 리소스 파악 - 명확한 소유권이 없는 리소스 찾기">
+
+**과제:** 이전 사용자가 만든 리소스에 대한 현재 책임을 파악하기가 복잡합니다. 특히 리소스가 여전히 프로덕션에서 실행되고 있을 때 더욱 그렇습니다.
+
+**해결책:** Permissions Analysis는 고아 리소스 및 현재 접근 패턴을 파악하는 규정 준수 보고서를 생성하여 소유권을 통해 암시적 관리자 권한을 가진 사람을 결정하는 데 도움이 됩니다.
+
+</AccordionItem>
+
+## 시작하기
+
+### 1단계: 데이터 수집 실행
+
+SAT는 설치 중에 "Deploy Permissions Analysis"에 동의할 때 "SAT Permissions Analysis - Data Collection" 작업을 자동으로 만들고 일정에 따라 자동으로 실행합니다.
+**수동으로 실행하려면:**
+1. **Jobs & Pipelines**로 이동합니다.
+2. **"SAT Permissions Analysis - Data Collection"**을 찾습니다.
+3. **"Run Now"**를 선택합니다.
+4. 완료까지 10~30분 소요(계정 크기에 따라 다름)
+
+수집 작업은 Databricks API를 쿼리하여 환경의 정체성, 리소스 및 권한 관계의 완전한 그래프를 구축합니다.
+
+### 2단계: 권한 분석 - 노트북
+
+데이터 수집이 완료되면 `/notebooks/brickhound/`의 사전 구축 인터랙티브 노트북을 사용합니다:
+
+| 노트북 | 목적 | 샘플 쿼리 |
+|----------|---------|--------------|
+| `01_principal_resource_analysis.py` | 접근 패턴 쿼리 | "john.doe@company.com이 어떤 테이블에 접근할 수 있는가?"<br/>"누가 XYZ 리소스에 접근할 수 있는가" |
+| `02_escalation_paths.py` | 권한 상승 경로 찾기 | "이 계약자가 Account Admin에 도달할 수 있는가?" |
+| `03_impersonation_analysis.py` | 사칭 위험 분석 | "누가 상승된 service principal로 작업을 실행할 수 있는가?" |
+| `04_advanced_reports.py` | 규정 준수 보고서 생성 | "50개 이상의 리소스에 접근할 수 있는 모든 사용자를 나열하세요" |
+| `05_share_to_account.py` | 계정 모든 사용자와 공유된 리소스 탐지 및 선택적으로 해결 | "어떤 대시보드/Genie Agents/Apps가 모든 사용자와 공유되었는가?" |
+| `06_privileged_non_idp_identities.py` | IdP 관리되지 않는 특권 정체성 탐지 및 선택적으로 해결 | "Account Admin을 보유한 어떤 비-IdP 그룹/직접 사용자가 있는가?" |
+| `07_denylist_candidates.py` | 비활성 멤버에 대한 접근 거부 목록 후보 계정 그룹 순위 지정 | "어떤 IdP 그룹이 가장 많은 비활성 멤버를 가지고 있는가?" |
+
+:::note
+`05`–`07`은 그래프 기반이 아닌 감사 로그/계정 SCIM 기반이므로 데이터 수집 작업이 먼저 실행될 필요가 없습니다. 각각 자신의 `brickhound_*` 테이블을 기록하고 예약 작업을 가집니다:
+
+- **`05_share_to_account.py`** → `brickhound_shared_to_account`. 기본적으로 보고서만; "account users" ACL 항목을 제거하려면 `remediate=yes`로 설정합니다. (SAT service principal은 각 영향 받은 워크스페이스의 멤버여야 함).
+- **`06_privileged_non_idp_identities.py`** → `brickhound_privileged_non_idp`. 계정/워크스페이스 관리자를 보유한 비-IdP(external ID 없음) 그룹 및 이러한 역할이 직접 지정된 사용자/service principal을 플래그합니다. 선택적 해결은 SCIM을 통해 `account_admin` 역할을 제거합니다.
+- **`07_denylist_candidates.py`** → `brickhound_denylist_candidates`. **IdP 관리(외부)** 계정 그룹을 비활성 멤버 수로 순위 지정합니다(비활성 = 조회 기간 내 `system.access.audit` 활동 없음 — Automatic Identity Management "Inactive: No usage" 상태에 대한 휴리스틱). **Account Denylist Builder** 탭을 공급합니다. **AIM 주의:** Automatic Identity Management에서 외부 그룹 멤버십은 just-in-time으로 해결되며 계정 SCIM Groups API에서 반환되지 않으므로 멤버 기반 순위 지정은 채워진 그룹이 있어도 비어있을 수 있습니다. 그런 경우 대신 앱 탭의 Entra ID 동적 그룹 규칙 빌더를 사용합니다.
+:::
+
+### 3단계: 웹 UI (권장)
+
+사용자 친화적 인터페이스의 경우 Permissions Analysis Databricks App을 배포합니다:
+
+**접근 위치:** `https://<workspace-url>/apps/sat-permissions-exp`
+
+웹 UI는 다음을 제공합니다:
+
+- 보안 주체 및 리소스에 대한 인터랙티브 검색
+- 상승 경로 시각화
+- 사칭 분석 보고서
+- Account Denylist Builder(비활성 사용자 그룹 후보 + Entra ID 동적 그룹 규칙 빌더)
+- 다음을 포함한 보안 보고서:
+  - Secret scope 접근
+  - 높은 특권 보안 주체
+  - 과도하게 특권이 있는 사용자
+  - 고아 리소스
+  - 모든 계정 사용자와 공유되는 리소스(최신 탐지 실행의 읽기 전용 뷰)
+  - 특권 비-IdP 관리 정체성(최신 탐지 실행의 읽기 전용 뷰)
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+  <img src={useBaseUrl('/img/principal_analysis_home.png')} alt="Permissions Analysis 웹 UI 홈" />
+</div>
+
+#### 사용자 권한 부여 {#user-authorization}
+
+앱은 워크스페이스 및 계정 관리자용으로 의도되었습니다. 앱이 각 호출자의 Unity Catalog 권한 범위를 벗어나 특권 프록시로 작동할 수 없도록 SAT 설치는 선언적으로 앱에 사용자 권한 부여를 구성합니다(DABS 또는 Terraform 경유). Statement Execution API에 필요한 `sql` 범위는 자동으로 설정됩니다. 수동 UI 단계가 필요하지 않습니다.
+
+사용자 권한 부여가 구성될 때 앱은 호출자의 전달된 OAuth 토큰에 바인딩된 요청별 `WorkspaceClient`를 구성하고 Unity Catalog는 호출자의 Permissions Analysis 테이블에 대한 권한을 적용합니다.
+
+**필수 Unity Catalog 권한(관리자만).** Permissions Analysis를 실행할 사용자 또는 그룹에 SAT 분석 스키마의 3개 Permissions Analysis 테이블에 대한 `SELECT` 권한을 부여합니다(예시):
+
+```sql
+GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_vertices             TO `<admin_group>`;
+GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_edges                TO `<admin_group>`;
+GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_collection_metadata  TO `<admin_group>`;
+```
+
+이러한 권한이 없으면 앱을 열 때 일반적 오류 대신 누락된 테이블의 이름을 지정하는 친화적 배너가 표시됩니다.
+
+> **수동 재정의.** 범위를 수동으로 추가 또는 제거해야 하는 경우 Databricks UI에서 앱을 열고(**Compute → Apps → sat-permissions-exp** → **Edit** → **User authorization**) 범위 목록을 편집합니다. `["sql"]`의 IaC 기본값은 정상 사용에 충분합니다.
+>
+> **SP 폴백.** 사용자 권한 부여가 지워지면(구성된 범위 없음) 앱은 자동으로 service principal 정체성으로 폴백하고 일회성 경고가 로깅됩니다. 기능은 변경되지 않습니다. `sql` 범위를 다시 추가하여 사용자별 적용을 복원합니다.
+
+#### 0.7.x에서 업그레이드
+
+기존 SAT 설치를 업그레이드하는 경우(Permissions Analysis 앱이 사용자 권한 부여 없이 실행되었던 경우) 이전에 앱을 열었던 각 사용자가 한 번 다시 동의해야 합니다. 그들은 그때까지 "누락된 `sql` 범위" 배너를 볼 것입니다. 3가지 해결책(가장 쉬운 순서):
+
+1. **개인/시크릿 창에서 앱 URL 열기** — 신선한 세션, 캐시된 동의 없음, 플랫폼이 동의를 즉시 요청합니다.
+2. **일반 브라우저에서 워크스페이스 도메인에 대한 쿠키 삭제**(Chrome → site cookies for `<workspace>.cloud.databricks.com` → delete), 그 후 앱을 다시 엽니다.
+3. **사용자 프로필 설정에서 이전 권한 취소** - 워크스페이스가 연결된 앱 목록을 노출하는 경우, 그 후 앱을 다시 엽니다.
+
+신규 설치는 이를 명중하지 않습니다. 신규 설치는 처음부터 `user_api_scopes: ["sql"]`을 선언하므로 첫 사용자 오픈은 올바른 범위 집합에 대해 자동으로 동의를 묻습니다.
+
+## 주요 기능
+
+### 접근 패턴 쿼리
+
+특정 보안 주체가 접근할 수 있는 모든 리소스를 찾습니다:
+- 직접 권한
+- 그룹 멤버십(중첩 그룹 포함)
+- 상위 리소스에서 상속된 권한
+- Service principal 사칭
+
+**예시 쿼리:** `john.doe@company.com` 보안 주체가 접근할 수 있는 리소스를 결정합니다.
+
+### 역 조회 보안
+
+특정 리소스에 접근할 수 있는 모든 보안 주체를 발견합니다:
+- 직접 접근이 있는 사용자
+- 접근이 있는 그룹(및 멤버)
+- 접근이 있는 service principal
+- 상속된 접근 경로
+
+**예시 쿼리:** `production.finance.revenue` 테이블에 접근할 수 있는 모든 보안 주체를 파악합니다.
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+  <img src={useBaseUrl('/img/principal_analysis_p_with_access.png')} alt="리소스 분석 - 접근이 있는 보안 주체" />
+</div>
+
+### 권한 상승 경로 탐지
+
+다음에 대한 경로를 찾아 권한 상승 위험을 파악합니다:
+- Account Admin
+- Metastore Admin
+- Workspace Admin
+- Catalog Owner
+
+**예시 쿼리:** `contractor@external.com` 보안 주체가 Account Admin 권한에 도달할 수 있는지 결정합니다.
+
+### 사칭 위험 분석
+
+측면 이동 기회를 발견합니다:
+- Service principal로 실행되는 작업을 수정할 수 있는 사용자
+- 상승된 권한이 있는 service principal
+- 특정 service principal로 실행되도록 구성된 클러스터
+
+**예시 쿼리:** 상승된 service principal로 작업을 실행할 수 있는 보안 주체를 파악합니다.
+
+### 모든 계정 사용자에게 공유된 공유 탐지
+
+**계정 사용자** 기본 제공 그룹과 공유된 리소스를 찾습니다. 이는 계정의 모든 사용자에게 접근을 부여합니다:
+- Lakeview 대시보드
+- AI/BI Genie Agents
+- Databricks Apps
+
+탐지는 감사 로그(`system.access.audit`) 계정 전체를 읽으므로 권한 그래프를 필요로 하지 않고 모든 실행 중인 워크스페이스에 걸쳐 공유를 캡처합니다. 선택적이며 선택적 해결은 위반되는 ACL 항목을 제거합니다.
+
+**예시 쿼리:** 지난 30일간 모든 계정 사용자와 공유된 모든 대시보드, Genie Agent, App를 나열하고 선택적으로 해당 접근을 취소합니다.
+
+### 특권 비-IdP 그룹 정체성 탐지
+
+정체성 공급자의 거버넌스를 우회하는 특권 접근을 표시합니다:
+- **IdP 관리되지 않는**(external ID 없음) 그룹이 **Account Admin** 또는 **Workspace Admin** 보유
+- 이러한 역할이 **직접 지정된** 사용자 및 service principal
+
+탐지는 계정 SCIM API(계정 전체) + 워크스페이스 `admins` 그룹 멤버십을 사용합니다. 선택적이며 선택적 해결은 SCIM을 통해 `account_admin` 역할을 제거합니다.
+
+**예시 쿼리:** Account Admin을 보유한 모든 로컬 관리 그룹 및 모든 직접 지정 사용자를 나열합니다.
+
+### 계정 거부 목록 빌드
+
+[계정 접근 거부 목록](https://learn.microsoft.com/en-gb/azure/databricks/admin/users-groups/automatic-identity-management/account-access-denylist) 규모 확대에 도움:
+- **비활성 사용자 그룹 후보** — 최근 `system.access.audit` 활동이 없는 멤버 수로 순위 지정된 계정 그룹(활성 사용자를 중단하지 않고 거부할 좋은 그룹)
+- **Entra ID 동적 그룹 규칙 빌더** — [동적 멤버십 규칙](https://learn.microsoft.com/en-us/entra/identity/users/groups-dynamic-membership) 구문을 방출하는 안내식 빌더(게스트 사용자, 메일/UPN 도메인 일치, 부서, 회사, 비활성화된 계정)이며 AND/OR과 결합 가능하므로 단일 거부 목록 항목이 수천 개의 정체성을 포함할 수 있습니다.
+
+**예시 쿼리:** 가장 많은 비활성 멤버를 가진 IdP 그룹은 무엇이며 모든 게스트 사용자를 거부하는 Entra 규칙은 무엇입니까?
+
+### 규정 준수 보고서 생성
+
+다음을 보여주는 감사 준비 보고서를 생성합니다:
+- 과도하게 특권이 있는 사용자(50개 이상의 리소스에 접근)
+- 고아 리소스(이전 사용자가 만듦)
+- 높은 위험 보안 주체(여러 상승 경로)
+- Secret scope 접근 패턴
+
+## 모범 사례
+
+- **정기적 데이터 수집**: 환경이 변경될 때 권한 그래프를 최신 상태로 유지하기 위해 정기적으로(주간 또는 격주) 데이터 수집 작업을 실행합니다.
+- **임시 쿼리용 웹 UI**: 임시 쿼리 및 빠른 접근 감시를 위해 웹 UI를 사용합니다. 자동화된 보고 및 규정 준수 검사를 위해 노트북을 사용합니다.
+- **시점별 데이터**: 권한 데이터는 시점별 스냅샷을 나타냅니다. 중대한 접근 검토의 경우 데이터 수집이 최근에 실행되었는지 확인하세요.
+
+## 자세히 알아보기
+
+- [Usage Guide](/docs/usage) - SAT 워크플로우 실행에 대한 지침
+- [Installation Guide](/docs/installation) - SAT 및 Permissions Analysis 설정
+- [GitHub Issues](https://github.com/databricks-industry-solutions/security-analysis-tool/issues) - 문제 보고 또는 기능 요청

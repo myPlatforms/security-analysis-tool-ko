@@ -1,0 +1,202 @@
+---
+sidebar_position: 1
+---
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import Admonition from '@theme/Admonition';
+import AccordionItem from '@site/src/components/AccordionItem';
+
+{/* 한국어 번역본 — 원문(수정 전): https://github.com/databricks-industry-solutions/security-analysis-tool · Databricks License에 따라 번역·재배포됨 */}
+
+# Azure 설치
+
+이 가이드는 Azure Databricks에서 <strong>Security Analysis Tool (SAT)</strong>을 설정하는 과정을 안내합니다.
+
+<Admonition type="warning" title="Unity Catalog 필수">
+<strong>SAT v0.5.0 이상에서는 Unity Catalog가 필수입니다.</strong> SAT를 설치하기 전에 Databricks 환경에서 Unity Catalog가 활성화되어 있는지 확인하십시오.
+</Admonition>
+
+<Admonition type="info" title="Azure 구독">
+SAT는 Azure <strong>구독</strong>당 워크스페이스마다 최소한 하나의 SAT 설정이 필요합니다. 한 번의 배포로 같은 구독 내의 모든 워크스페이스를 모니터링할 수 있습니다.
+</Admonition>
+
+<Admonition type="tip" title="Premium & Enterprise 계층에 최적">
+SAT는 특히 Databricks **Premium** 또는 **Enterprise** 계층의 고객에게 유리합니다. 대부분의 검사 및 권장사항에는 이 계층에서만 사용 가능한 보안 기능이 포함되어 있습니다.
+</Admonition>
+
+## 사전 요건
+
+시작하기 전에 다음이 있는지 확인하십시오:
+
+- ✅ [일반 사전 요건](../../installation/index.mdx#prerequisites) 검토
+- ✅ Azure 클라우드 계정에서 적절한 권한
+- ✅ 설치 워크스페이스에 연결된 메타스토어
+- ✅ Databricks CLI 설치 및 구성
+- ✅ **Python 버전이 3.12보다 낮음** (install.sh를 사용한 로컬 설치의 경우)
+
+---
+
+## 단계 1: Azure App Registration 생성
+
+App Registration을 사용하면 SAT가 Azure 서비스 및 Databricks로 인증할 수 있습니다.
+
+<AccordionItem question="App Registration을 만드는 방법">
+
+**Azure Portal에서 다음 단계를 따르십시오:**
+
+1. Azure Portal을 열고 <strong>Microsoft Entra ID</strong>로 이동
+2. `App registrations` → `New registration` 클릭
+3. App Registration의 이름 입력 (예: "SAT-App")
+4. 적절한 권한 선택 (최소 요구사항: 단일 테넌트 액세스)
+5. `Register` 클릭
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+  <img src={useBaseUrl('/img/azure_app_reg.png')} alt="Azure App Registration" />
+</div>
+
+</AccordionItem>
+
+---
+
+## 단계 2: 클라이언트 Secret 생성
+
+<AccordionItem question="App 클라이언트 Secret을 만드는 방법">
+
+**App Registration을 생성한 후:**
+
+1. 방금 생성한 App Registration을 열기
+2. `Certificates & secrets` → `New client secret` 클릭
+3. 클라이언트 secret에 대한 설명 입력
+4. 만료 날짜 선택
+5. `Add` 클릭
+6. **Secret 값을 즉시 복사하여 저장하십시오** (나중에 다시 볼 수 없습니다!)
+7. "Reader" 역할을 사용하여 구독에 앱 추가:
+   - [구독의 Access control (IAM) 섹션](https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-portal#step-2-open-the-add-role-assignment-page)으로 이동
+   - `Add role assignment` 클릭
+   - "Reader" 역할 선택
+   - App Registration에 할당
+
+</AccordionItem>
+
+---
+
+## 단계 3: Databricks에 Service Principal 추가
+
+이제 Azure App Registration을 Databricks의 Service Principal로 연결합니다.
+
+<AccordionItem question="Service Principal을 추가하는 방법">
+
+**Databricks Account Console에서 다음 단계를 따르십시오:**
+
+1. [Databricks Account Console](https://accounts.azuredatabricks.net/)로 이동
+2. 왼쪽 사이드바에서 `User management`를 클릭
+3. `Service Principal` → `Add service principal` 선택
+4. **App Client ID** (Azure의 Application ID) 붙여넣기
+5. Service Principal의 이름 생성
+6. `Add` 클릭
+7. `Account Admin` 역할 부여
+8. 모니터링할 각 워크스페이스에 `Workspace Admin` 역할 할당
+9. `Metastore Admin` 그룹 또는 역할에 추가
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+  <img src={useBaseUrl('/img/azure_role_assignment.png')} alt="역할 할당" />
+</div>
+
+**필요한 권한:**
+- [Account Admin 역할](https://learn.microsoft.com/en-us/azure/databricks/admin/users-groups/service-principals#--assign-account-admin-roles-to-a-service-principal)
+- [Workspace Admin 역할](https://learn.microsoft.com/en-us/azure/databricks/admin/users-groups/service-principals#assign-a-service-principal-to-a-workspace-using-the-account-console) (**각 워크스페이스**)
+- [Metastore 관리자 그룹](https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/manage-privileges/admin-privileges#who-has-metastore-admin-privileges) 멤버십
+
+📚 [Service Principal에 대해 자세히 알아보기](https://learn.microsoft.com/en-us/azure/databricks/admin/users-groups/service-principals#--databricks-and-microsoft-entra-id-formerly-azure-active-directory-service-principals)
+
+</AccordionItem>
+
+---
+
+## 단계 4: 설치 실행
+
+<Admonition type="note" title="필요한 자격 증명">
+시작하기 전에 다음 자격 증명을 준비하십시오:
+
+- 🔑 **Databricks 계정 ID**
+- 🔑 **Azure Tenant ID**
+- 🔑 **Azure 구독 ID**
+- 🔑 **Azure App Client ID** (단계 1)
+- 🔑 **Azure App Client Secret** (단계 2)
+</Admonition>
+
+### 설치 단계
+
+인터넷 액세스 및 Databricks 워크스페이스 연결이 있는 워크스테이션 또는 VM에서 이 명령을 실행하십시오:
+
+**1. SAT 리포지토리 복제:**
+
+```sh
+git clone https://github.com/databricks-industry-solutions/security-analysis-tool.git
+cd security-analysis-tool
+```
+
+<Admonition type="warning" title="Databricks CLI 필수">
+대상 워크스페이스에 [Databricks CLI](https://docs.gcp.databricks.com/en/dev-tools/cli/tutorial.html)에서 [프로필이 구성되어](https://docs.gcp.databricks.com/en/dev-tools/cli/profiles.html) 있는지 확인하십시오.
+</Admonition>
+
+**2. 설치 스크립트를 실행 가능하게 만들고 실행:**
+
+```sh
+chmod +x install.sh
+./install.sh
+```
+
+<Admonition type="tip" title="프록시 지원">
+**프록시가 지원됩니다!** install.sh 스크립트에서 메시지가 나타나면 HTTP 및 HTTPS 프록시 값을 추가할 수 있습니다.
+</Admonition>
+
+**3. 대화형 프롬프트 따르기:**
+
+설치 스크립트가 설정 프로세스를 안내합니다. 다음과 같이 표시됩니다:
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+  <img src={useBaseUrl('/gif/terminal-azure.gif')} alt="설치 프로세스" />
+</div>
+
+---
+
+<Admonition type="note" title="권한 분석 앱 설정">
+권한 분석 앱을 설정하고 올바르게 실행되도록 하려면 [권한 분석 설정](../terraform/index.mdx#permissions-analysis-setup) 섹션을 참조하십시오.
+</Admonition>
+
+축하합니다! 🎉 Azure Databricks에서 SAT를 성공적으로 설치했습니다.
+
+<Admonition type="success" title="설치 완료">
+SAT는 이제 Databricks 워크스페이스를 분석할 준비가 되었습니다. [여기](../../../functionality)를 클릭하여 실행 및 사용 방법에 대한 자세한 가이드를 확인하십시오.
+</Admonition>
+
+---
+
+## 도움이 필요하신가요?
+
+<AccordionItem question="설치 문제 해결">
+
+설치 중 문제가 발생한 경우:
+
+**일반적인 문제:**
+- ✓ 자격 증명이 올바른지 다시 확인
+- ✓ Azure 및 Databricks 환경에서 필요한 권한이 있는지 확인
+- ✓ Service Principal이 모든 워크스페이스에 추가되었는지 확인
+- ✓ 메타스토어가 워크스페이스에 연결되어 있는지 확인
+- ✓ App Registration이 구독에 "Reader" 역할을 가지고 있는지 확인
+
+**리소스:**
+- [FAQ 페이지](../../faq.mdx)에서 일반적인 질문 검토
+- [진단 노트북](../../troubleshooting.mdx)을 사용하여 설정 확인
+- [문제 해결 가이드](../../troubleshooting.mdx)에서 특정 오류 확인
+
+**여전히 도움이 필요하신가요?** sat@databricks.com으로 문의하십시오.
+
+</AccordionItem>
+
+---
+
+## 참조
+
+- [Azure App Registration](https://docs.microsoft.com/en-us/azure/active-directory/develop/quickstart-register-app)
+- [Azure의 Databricks Service Principal](https://learn.microsoft.com/en-us/azure/databricks/admin/users-groups/service-principals#--databricks-and-microsoft-entra-id-formerly-azure-active-directory-service-principals)

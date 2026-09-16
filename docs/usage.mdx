@@ -1,0 +1,167 @@
+---
+sidebar_position: 2
+---
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import Admonition from '@theme/Admonition';
+
+{/* 한국어 번역본 — 원문(수정 전): https://github.com/databricks-industry-solutions/security-analysis-tool · Databricks License에 따라 번역·재배포됨 */}
+
+# 사용법
+
+<Admonition type="note" title="구성 참고">
+
+**Workspace -> Applications -> SAT -> files -> configs ->** `self_assessment_checks.yaml`로 이동하여 나열된 수동 검사의 `"enabled"` 값이 환경에 따라 `true` 또는 `false`로 설정되어 있는지 확인하세요. SAT 도구는 다른 모든 구성을 자동으로 평가합니다.
+
+</Admonition>
+
+## SAT 작업 및 파이프라인 실행
+
+> **참고:** 이러한 작업은 워크스페이스당 최대 10분까지 실행될 수 있습니다.
+
+**Jobs and Pipelines** 창에는 **SAT Initializer Notebook**과 **SAT Driver Notebook** 두 가지 작업이 있어야 합니다.
+
+- **SAT Initializer Notebook**을 먼저 실행하세요. 한 번만 성공적으로 완료하면 되지만, 필요한 경우 다시 실행할 수 있습니다.
+- 초기화 프로그램이 완료되면 **SAT Driver Notebook**을 실행합니다. 이는 반복적으로 실행할 수 있습니다. 기본적으로 매주 월요일, 수요일, 금요일에 실행하도록 예약되어 있습니다.
+- 선택적으로 **SAT Secrets Scanner Notebook**을 실행하여 TruffleHog를 사용하여 워크스페이스 노트북에서 노출된 시크릿을 스캔할 수 있습니다. 필요에 따라 온디맨드로 실행하거나 보안 요구사항에 따라 별도로 예약할 수 있습니다.
+
+작업 및 파이프라인 실행이 완료되면 설치 시 설정된 카탈로그 아래에서 **SAT** 스키마를 **Catalog** 창에서 볼 수 있어야 합니다.
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+ <img src={useBaseUrl('/img/catalog_view.png')} alt="카탈로그 보기" />
+</div>
+
+## SAT 대시보드 액세스 및 보기
+
+SAT는 다양한 대상과 사용 사례에 맞게 여러 대시보드를 제공합니다:
+
+1. **Main SAT Dashboard** - `[SAT] Security Analysis Tool - Assessment Results`  
+   모든 범주에서 상세한 보안 결과를 포함한 포괄적인 대시보드입니다.
+
+2. **Executive Dashboard**  
+   보안 태세의 빠른 개요가 필요한 이해관계자 및 임원진을 위해 설계된 간소화된 고수준 보기입니다.
+
+3. **Secret Scanner Dashboard**  
+   Databricks 노트북 전체에서 노출된 자격증명(API 키, 토큰, 비밀번호)을 감지하고 보고하는 특수 대시보드입니다.
+
+<Admonition type="tip" title="Databricks One 통합">
+<strong>Databricks One</strong>을 사용하여 SAT 대시보드에 액세스하고 조직 전체에서 공유할 수 있으므로 보안 인사이트를 이해관계자에게 더 쉽게 배포할 수 있습니다.
+</Admonition>
+
+### 대시보드 구성
+
+대시보드는 기본적으로 SAT 설정 중에 사용된 사용자 프로필 또는 Service Principal이 소유합니다.
+대시보드를 실행할 때 오류가 발생하면 대부분 권한 문제로 인한 것입니다. 이 동작을 업데이트하려면:
+
+1. 대시보드를 클릭하고 오른쪽 상단에서 **"Share"** 버튼을 클릭하세요.
+2. 톱니바퀴 아이콘을 클릭하고 **"Assign new owner"**를 선택하세요. 대시보드의 새 소유자를 선택하세요. **SAT** 카탈로그/스키마와 기본 테이블에 액세스할 수 있는 사람도 소유권을 할당할 수 있습니다.
+3. 페이지 상단의 대시보드 이름 옆에 있는 **"Published"** 아이콘을 클릭하고 **"Draft"** 버전으로 전환하세요. **"Share"** 버튼 옆의 **"Publish"** 버튼을 클릭하세요.
+   - 다음 두 가지 자격증명 옵션 중 하나를 선택하세요:
+     - **자격증명 포함(기본값):** 모든 뷰어는 소유자의 자격증명과 컴퓨팅을 사용하여 쿼리를 실행합니다.
+       > 이는 일반적으로 액세스 권한이 없는 사용자에게 데이터를 노출할 수 있습니다.
+     - **자격증명 포함 안 함:** 각 뷰어는 대시보드를 보기 위해 워크스페이스 및 관련 데이터에 대한 액세스 권한이 있어야 합니다.
+       > 더 안전한 액세스 제어를 위해 이 옵션을 권장합니다.
+4. **"Published"** 모드에서 **"Share"** 버튼을 클릭하여 대시보드를 다른 팀원과 공유할 수 있습니다.
+    * 이것이 **SAT** 대시보드의 모습입니다:
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+ <img src={useBaseUrl('/img/sat_dashboard_partial.png')} alt="보안 대시보드" />
+</div>
+
+## 알림 활성화
+왼쪽 창의 **SQL** 섹션 아래에서 **Alerts**로 이동합니다. **All Alerts**를 클릭하여 **SAT** 작업에서 만든 모든 알림을 봅니다.
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+ <img src={useBaseUrl('/img/alerts_view.png')} alt="알림 보기" />
+</div>
+
+알림 중 하나를 클릭하여 세부 정보를 봅니다.
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+ <img src={useBaseUrl('/img/alert_details.png')} alt="알림 세부 정보" />
+</div>
+
+"Add Schedules" 버튼을 클릭합니다. "Settings" 탭에서 알림이 트리거될 일정을 정의할 수 있습니다.
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+ <img src={useBaseUrl('/img/alert_settings.png')} alt="알림 설정" />
+</div>
+
+다음으로 "Destinations" 탭을 클릭합니다. 여기에서 사용자(이메일) 또는 알림을 보낼 대상 개체를 검색할 수 있습니다. "Create"를 클릭하여 선택한 수신자와 함께 알림의 일정을 저장합니다.
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+ <img src={useBaseUrl('/img/alert_destination.png')} alt="알림 대상" />
+</div>
+
+## 구성 파일 업데이트(선택 사항)
+
+### 보안 모범 사례 수정 {#modifying-security-best-practices}
+
+**Workspace -> Applications -> SAT -> files -> notebooks -> Setup -> 7. update_sat_check_configuration**으로 이동합니다.
+
+이 유틸리티를 사용하여:
+- 개별 검사 활성화 또는 비활성화
+- 평가 값 수정
+- 각 검사의 알림 구성 업데이트
+
+[위젯 설정 구성](https://docs.databricks.com/aws/en/notebooks/widgets#configure-widget-settings-1)에서 이 노트북의 "Widget Change"를 "Do Nothing"으로 설정하세요.
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+ <img src={useBaseUrl('/img/upate_security_best_practices.png')} alt="update_sat_check_configuration" />
+</div>
+
+### 워크스페이스 구성 파일 수정
+
+**수동 검사 값에 필수**
+
+**Workspace -> Applications -> SAT -> files -> notebooks -> Setup -> 8. update_workspace_configuration**으로 이동합니다.
+
+이 유틸리티를 사용하여:
+- `analysis_enabled`를 `True`로 설정하여 특정 워크스페이스의 분석을 활성화하거나, `False`로 설정하여 비활성화합니다.
+- 다른 워크스페이스는 끄면서 특정 워크스페이스를 켜서 중점적으로 실행합니다.
+- "Apply Setting to All Workspaces" 옵션을 사용하여 여러 워크스페이스에 구성 변경 사항을 적용합니다.
+
+[위젯 설정 구성](https://docs.databricks.com/aws/en/notebooks/widgets#configure-widget-settings-1)에서 이 노트북의 "Widget Change"를 "Do Nothing"으로 설정하세요.
+
+각 워크스페이스에 대한 수동 검사 값 업데이트:
+- **sso_enabled**: 워크스페이스에 Single Sign-On (SSO)이 활성화되어 있으면 `True`로 설정합니다.
+- **scim_enabled**: 사용자 및 그룹 프로비저닝을 위해 SCIM 통합이 구성되어 있으면 `True`로 설정합니다.
+- **vpc_peering_done**: 워크스페이스가 다른 VPC와 피어링되어 있지 않으면 `False`로 설정합니다.
+- **object_storage_encrypted**: 객체 스토리지 버킷이 암호화되어 있으면 `True`로 설정합니다.
+- **table_access_control_enabled**: 클러스터에 사용자 격리를 강제하기 위해 Table Access Control (ACLs)이 활성화되어 있으면 `True`로 설정합니다.
+
+이러한 설정은 수동 검사를 실행하고 정확한 **SAT** 분석 결과를 보장하는 데 중요합니다.
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+ <img src={useBaseUrl('/img/update_workspace_configuration.png')} alt="update_workspace_configuration" />
+</div>
+
+## Secret Scanning 구성(선택 사항) {#configuring-secret-scanning-optional}
+
+**SAT Secrets Scanner**는 TruffleHog를 사용하여 Databricks 워크스페이스 노트북에서 노출된 시크릿을 감지합니다. 여기에는 다음 감지가 포함됩니다:
+- Databricks 특정 토큰(DKEA, DAPI, DOSE)
+- AWS, Azure, GCP 클라우드 자격증명
+- API 토큰 및 키(GitHub, Slack, Stripe 등)
+- 개인 키 및 기타 민감한 자격증명
+
+### 구성
+
+시크릿 스캔 동작은 `configs` 폴더에 있는 `trufflehog_detectors.yaml` 파일을 통해 구성할 수 있습니다:
+
+- **days_back**: 수정된 노트북을 검색할 기간을 제어합니다
+  - 지난 날짜의 노트북을 스캔하려면 `1`로 설정(기본값)
+  - 지난 주의 노트북을 스캔하려면 `7`로 설정
+  - 워크스페이스의 **모든 노트북**을 스캔하려면 `0`으로 설정(시간 필터 없음)
+- **page_size**: API 페이지당 처리할 노트북의 수(기본값: 50)
+- **custom detectors**: 조직별 시크릿 형식을 감지하기 위해 사용자 정의 정규식 패턴 추가
+
+### 방화벽 허용 목록 요구사항
+
+환경에서 방화벽을 사용하는 경우 시크릿 스캔이 TruffleHog를 다운로드하고 필요한 리소스에 액세스할 수 있도록 다음 GitHub 도메인을 허용 목록에 추가해야 할 수 있습니다:
+
+방화벽 허용 목록에 다음 URL을 추가합니다:
+
+- `raw.githubusercontent.com`
+- `github.com`
+- `token.actions.githubusercontent.com`
+- `release-assets.githubusercontent.com`
+
+### 시크릿 스캔 결과 보기
+
+시크릿 스캔 결과는 SAT 스키마 내의 `notebooks_secret_scan_results` 및 `clusters_secret_scan_results` 테이블에 저장되며 SAT Dashboard를 통해 검토할 수 있습니다.

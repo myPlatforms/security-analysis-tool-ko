@@ -1,0 +1,130 @@
+---
+sidebar_position: 6
+---
+import AccordionItem from '@site/src/components/AccordionItem';
+
+{/* 한국어 번역본 — 원문(수정 전): https://github.com/databricks-industry-solutions/security-analysis-tool · Databricks License에 따라 번역·재배포됨 */}
+
+# FAQ
+
+SAT에 대한 자주 묻는 질문에 오신 것을 환영합니다. 질문을 클릭하면 답변을 보기 위해 확장됩니다.
+
+## SAT 배포 및 지원 {#sat-deployment-and-support}
+
+<AccordionItem question="SAT는 공식적으로 지원되는 도구입니까?">
+
+<strong>Security Assessment Tool (SAT)</strong>는 Databricks에서 공식적으로 지원되지 않습니다. Databricks License에 따라 <strong>있는 그대로</strong> 제공되며 보증이나 Service Level Agreements (SLAs)가 없습니다. SAT와 관련된 문제에 대해 지원 티켓을 열지 마세요. 대신 프로젝트 저장소에서 GitHub 이슈를 생성하여 문제나 기능 요청을 보고하세요. 이슈는 시간이 허락하는 한 검토됩니다. 참조된 모든 제3자 라이브러리는 해당 라이선스의 적용을 받습니다.
+
+</AccordionItem>
+
+<AccordionItem question="SAT의 문제를 발생하면 Databricks 지원 티켓을 열 수 있습니까?">
+
+현재 SAT는 Databricks 필드팀에서 개발 및 유지하는 셀프 서비스 도구입니다. 문제가 발생하면 Databricks 계정 팀에 문의하고 프로젝트 저장소에서 GitHub 이슈를 제출하세요.
+
+</AccordionItem>
+
+<AccordionItem question="SAT를 독립형 가상 머신에서 구성할 수 있습니까?">
+
+SAT는 Databricks 워크스페이스 중 하나에 배포되고 워크플로우로 실행되어야 합니다. Databricks CLI 및 기타 필수 요소가 설치되고 구성된 모든 머신(Windows Linux 권장)에서 SAT 설치 프로세스를 트리거할 수 있습니다.
+
+</AccordionItem>
+
+<AccordionItem question="설정 후 SAT가 자동으로 업데이트됩니까?">
+
+SAT는 자주 업데이트되며 최신 버전은 공식 GitHub 저장소에서 제공됩니다. SAT 배포는 자동으로 업데이트되지 않습니다. 환경에서 SAT 배포를 업그레이드하거나 업데이트하려면 수동으로 업데이트를 수행해야 합니다. 이 설계 결정은 의도적이므로 고객은 SAT의 업그레이드 프로세스를 완전히 제어할 수 있습니다.
+
+</AccordionItem>
+
+<AccordionItem question="SAT가 내 워크스페이스 및 계정에 대한 수정 사항을 만들 수 있습니까?">
+
+SAT는 읽기 전용 분석 도구로 의도되었습니다. 워크스페이스나 계정 구성을 변경하지 않습니다.
+
+</AccordionItem>
+
+<AccordionItem question="SAT를 실행할 때 오류가 표시됩니다. SAT 구성을 검증하려면 어떻게 해야 합니까?">
+
+SAT 설정에 필요한 구성, 권한 및 네트워크 경로가 있는지 확인하고 REST API 호출을 실행할 수 있는지 검증하는 데 도움이 되는 진단 노트북을 사용할 수 있습니다. "Workspace → Applications → SAT/TF → Files → Notebooks → Diagnosis"를 사용하여 클라우드 제공자에 맞는 노트북을 찾으세요.
+
+</AccordionItem>
+
+<AccordionItem question="SAT가 이미 구성되어 있으면 동일한 계정/구독에서 다른 워크스페이스를 어떻게 추가/제거합니까?">
+
+SAT용으로 구성된 서비스 주체가 계정 또는 구독의 워크스페이스에 액세스할 수 있으면 SAT는 자동으로 해당 워크스페이스에서 데이터를 수집합니다. 워크스페이스를 포함하거나 제외하려면 원하는 워크스페이스에서 서비스 주체를 추가하거나 제거하고 초기화 작업을 다시 실행하여 SAT의 워크스페이스 목록을 업데이트하면 됩니다.
+
+</AccordionItem>
+
+<AccordionItem question="SAT를 설정한 후 워크스페이스를 삭제한 경우 전체 재설치 없이 오류 없이 초기화 프로그램을 실행하는 방법이 있습니까?">
+
+워크스페이스 평가를 중지하려면 초기화 프로그램을 다시 실행할 수 있습니다. 이렇게 하면 워크스페이스 연결 테스트가 실패한 것으로 표시되며 향후 평가에 포함되지 않습니다. 또는 제거 단계를 실행하여 SAT에서 워크스페이스를 수동으로 제거할 수 있습니다.
+
+</AccordionItem>
+
+<AccordionItem question="분석을 위해 새 워크스페이스를 추가하고 초기화 및 드라이버 아래의 단계를 다시 실행했지만 새 워크스페이스에 대해 SAT 데이터베이스에서 생성된 새 데이터를 보았지만 대시보드의 드롭다운이 새 워크스페이스로 업데이트되지 않습니다. 어떻게 해야 합니까?">
+
+대시보드가 드롭다운의 워크스페이스를 캐시했을 가능성이 높습니다. SQL 보기 → 쿼리로 이동하여 `workspace_ids` 쿼리를 찾아 실행할 수 있습니다. 이 프로세스는 캐시를 새로 고쳐야 하며 드롭다운에 새 워크스페이스가 표시되어야 합니다.
+
+</AccordionItem>
+
+<AccordionItem question="SAT의 한 배포를 사용하여 AWS 및 Azure와 같은 여러 클라우드에 걸쳐 모든 워크스페이스를 모니터링할 수 있습니까?">
+
+AWS의 단일 SAT 배포는 동일한 AWS 계정 내의 모든 워크스페이스를 모니터링할 수 있습니다. 마찬가지로 Azure의 단일 SAT 배포는 동일한 Azure 구독 내의 모든 워크스페이스를 모니터링할 수 있습니다. 단일 SAT 배포를 사용하여 여러 클라우드 플랫폼 전체에서 워크스페이스를 모니터링하는 것은 현재 지원되지 않습니다.
+
+</AccordionItem>
+
+<AccordionItem question="다른 지역에서 워크스페이스를 모니터링하기 위해 다른 SAT 배포가 필요합니까?">
+
+AWS의 단일 SAT 배포는 동일한 AWS 계정 내의 모든 지역과 관계없이 모든 워크스페이스를 모니터링할 수 있습니다. 마찬가지로 Azure의 단일 SAT 배포는 동일한 Azure 구독 내의 모든 지역에 걸쳐 모든 워크스페이스를 모니터링할 수 있습니다.
+
+</AccordionItem>
+
+<AccordionItem question="SAT를 다른 클라우드 기반 모니터링 도구와 통합할 수 있습니까?">
+
+현재 지원되지 않습니다. SAT는 Databricks 워크스페이스를 위해 특별히 설계된 보안 모니터링 도구입니다. 그러나 SAT 결과를 추출하는 제공된 내보내기 노트북을 사용할 수 있으며 필요에 따라 다른 도구와 함께 사용할 수 있습니다.
+
+</AccordionItem>
+
+<AccordionItem question="SAT는 AWS GovCloud에서 지원됩니까?">
+
+SAT는 Civilian Shard에 대해 AWS GovCloud와 호환됩니다. DoD Shard 호환성이 곧 제공될 예정입니다.
+
+</AccordionItem>
+
+---
+
+## SAT 검사
+
+<AccordionItem question="SAT는 모든 Databricks 보안 모범 사례를 테스트합니까?">
+
+SAT는 지속적으로 개선되고 있으며 대부분의 검사는 보안 모범 사례에 맞춰져 있습니다. 그러나 모든 권장 사항이 포함되지는 않습니다. 일부는 클라우드별 권장 사항이고 다른 일부는 지원하는 REST API가 없어 자동화할 수 없습니다.
+
+</AccordionItem>
+
+<AccordionItem question="SAT 구성의 심각도 레이블이 구체적으로 의미하는 것은 무엇입니까? 어떻게 해석합니까?">
+
+SAT 보고서의 심각도 수준은 각 검사의 잠재적 영향에 대한 일반적인 평가를 반영하며 대부분의 고객이 수정을 우선순위 지정하는 데 도움을 줍니다. <strong>높음</strong> 심각도로 표시된 것부터 시작합니다. 하지만 개별 조직은 각 결과의 관련성을 평가하고 특정 보안 요구사항에 따라 우선순위를 조정해야 합니다.
+
+</AccordionItem>
+
+<AccordionItem question="내 평가에서 검사를 비활성화할 수 있습니까?">
+
+예, 가능합니다. SAT에서 검사하는 보안 모범 사례를 수정하려면 선택적 단계를 따르세요: Workspace → Applications → SAT/TF → Files → Notebooks → Setup → 7. update_sat_check_configuration으로 이동합니다. 이 노트북을 사용하여 검사를 활성화하거나 비활성화하고 평가 및 알림 구성 값을 조정합니다. 언제든지 이 구성을 업데이트할 수 있으며 모든 후속 분석이 변경 사항을 반영합니다.
+
+</AccordionItem>
+
+---
+
+## SAT 보고서
+
+<AccordionItem question="SAT에서 보고한 모든 편차를 해결해야 합니까?">
+
+비즈니스 이해관계자, 관리자, 보안팀 및 감사인과 함께 SAT 보고서를 검토하세요. 보고서를 기반으로 변경하기 전에 조직의 보안 요구사항을 신중하게 평가합니다. 모든 편차가 완화를 요구하는 것은 아닙니다. 일부 권장 사항은 비용 영향을 미칠 수 있으며 일부 보안 권장 사항은 의존성 제한이 있을 수 있습니다. 항상 보안 구성을 수정하기 전에 관련 기능 문서를 철저히 검토하세요.
+
+</AccordionItem>
+
+<AccordionItem question="SSO, SCIM, Table ACLs 등이 SAT 보고서에 제대로 반영되지 않는 이유는 무엇입니까?">
+
+REST API가 자동으로 확인할 수 없어 자체 평가에 의존하는 몇 가지 검사가 있습니다. "Workspace → Applications → SAT → Files → self_assessment_checks.yaml"로 이동하여 'enabled' 값이 나열된 수동 검사에 대해 환경을 반영하는지 확인합니다. SAT는 나머지 구성을 자동으로 확인합니다. SAT 작업을 다시 실행합니다.
+
+</AccordionItem>
+
+---

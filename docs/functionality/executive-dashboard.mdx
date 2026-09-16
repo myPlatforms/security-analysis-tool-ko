@@ -1,0 +1,171 @@
+---
+sidebar_position: 2
+---
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import Admonition from '@theme/Admonition';
+
+{/* 한국어 번역본 — 원문(수정 전): https://github.com/databricks-industry-solutions/security-analysis-tool · Databricks License에 따라 번역·재배포됨 */}
+
+# Executive Dashboard
+
+<strong>Executive Dashboard</strong>는 기술적 세부 정보 없이 보안 상태를 빠르게 개요할 필요가 있는 이해관계자 및 임원진을 위해 설계된 간소화된 고수준 뷰입니다.
+
+<div className='bg-gray-100 p-4 rounded-lg mb-6'>
+ <img src={useBaseUrl('/img/executive_dashboard.png')} alt="Executive Dashboard" />
+</div>
+
+## 개요
+
+종합 SAT 대시보드 외에도 **Executive Dashboard**가 제공됩니다. 이 뷰는 완전한 대시보드의 핵심 발견 사항을 통합하고 경영진 및 비즈니스 이해관계자에게 완벽한 소화하기 쉬운 형식으로 제시합니다.
+
+<Admonition type="tip" title="Databricks One 통합">
+<strong>Databricks One</strong>을 사용하여 조직 전체에서 SAT 대시보드에 접근하고 공유할 수 있으므로 이해관계자들에게 보안 인사이트를 배포하기가 더 쉬워집니다.
+</Admonition>
+
+## 경영진이 할 수 있는 것
+
+Executive Dashboard는 경영진이 다음을 수행할 수 있도록 합니다:
+
+- ✅ **빠르게 이해** - Databricks 배포의 전반적인 보안 건강 상태
+- ✅ **중대 보안 문제 파악** - 즉시 주의가 필요한 것들
+- ✅ **보안 개선 추적** - 시간 경과에 따른 향상
+- ✅ **정보에 입각한 의사결정** - 보안 투자 및 우선순위에 대해
+
+이 임원급 뷰는 상세 기술 대시보드를 보완하여 기술 팀과 비즈니스 이해관계자 모두가 필요한 보안 인사이트에 접근할 수 있도록 보장합니다.
+
+## 주요 메트릭
+
+Executive Dashboard는 고수준 메트릭 및 추세에 중점을 두고 있습니다:
+
+### 보안 건강 점수
+
+일반적으로 다음과 같이 표시되는 모든 워크스페이스 전체 보안 태세의 통합 뷰:
+- 전반적 보안 점수 또는 등급
+- 추세 표시기(개선, 안정, 악화)
+- 워크스페이스 또는 기간 간 비교
+
+### 중대 문제 요약
+
+중요 보안 발견 사항의 고수준 요약:
+- 높은 심각도 문제 수
+- 중간 심각도 문제 수
+- 낮은 심각도 문제 수
+- 개선 또는 회귀를 보여주는 추세 분석
+
+### 워크스페이스 개요
+
+모니터링되는 워크스페이스에 대한 요약 정보:
+- 분석된 워크스페이스 수
+- 워크스페이스 건강 상태
+- 지역 분포
+- 클라우드 공급자 분류
+
+### 규정 준수 상태
+
+고수준 규정 준수 표시기:
+- 전반적 규정 준수 점수
+- 주요 규정 준수 범주 상태
+- 감사 준비 표시기
+
+## 다양한 대상자를 위한 이점
+
+### 임원진의 경우
+
+- **시간 효율성**: 몇 시간이 아닌 몇 분 내에 보안 인사이트 획득
+- **실행 가능성**: 명확한 우선순위 및 권장사항
+- **추세 중심**: 시간 경과에 따른 보안 상태 이해
+- **위험 인식**: 주의가 필요한 중대 문제 파악
+
+### 보안 리더십의 경우
+
+- **전략적 뷰**: 조직 전체의 보안 상태 이해
+- **리소스 계획**: 투자가 필요한 영역 파악
+- **규정 준수 추적**: 규정 준수 상태 및 추세 모니터링
+- **이해관계자 커뮤니케이션**: 비즈니스 리더와 보안 상태 공유
+
+### 비즈니스 이해관계자의 경우
+
+- **비기술적**: 깊은 기술 지식 없이도 이해하기 쉬움
+- **비즈니스 정렬**: 비즈니스 영향 및 위험에 중점
+- **투명성**: 보안 태세에 대한 명확한 가시성
+- **신뢰도 구축**: 사전 보안 관리 입증
+
+## 대시보드 구성
+
+Executive Dashboard는 General Dashboard와 동일한 구성 절차를 따릅니다:
+
+1. 대시보드를 클릭하고 오른쪽 상단에서 **"Share"** 버튼을 클릭합니다.
+2. 톱니바퀴 아이콘을 클릭하고 **"Assign new owner"**를 선택합니다. 대시보드의 새 소유자를 선택합니다.
+3. 대시보드 이름 옆의 **"Published"** 아이콘을 클릭하고 **"Draft"** 버전으로 전환합니다. **"Publish"** 버튼을 클릭합니다.
+   - 다음 두 가지 자격증명 옵션 중에서 선택합니다:
+     - **Embed credentials (기본값):** 모든 뷰어는 소유자의 자격증명 및 컴퓨팅을 사용하여 쿼리를 실행합니다.
+     - **Don't embed credentials:** 각 뷰어는 대시보드를 보기 위해 워크스페이스 및 관련 데이터에 접근할 수 있어야 합니다.
+       > 더 안전한 접근 제어를 위해 이 옵션을 사용하는 것을 권장합니다.
+4. 대시보드는 **"Published"** 모드에서 **"Share"** 버튼을 클릭하여 다른 팀 멤버와 공유할 수 있습니다.
+
+<Admonition type="tip" title="공유 구성">
+임원진과 기술 팀용으로 다양한 공유 그룹을 만드는 것을 고려하세요. 임원진은 뷰 접근만 필요할 수 있으며, 기술 팀은 세부 정보로 드릴다운할 수 있는 접근이 필요할 수 있습니다.
+</Admonition>
+
+## 사용 시기
+
+### 정기 검토
+
+Executive Dashboard를 다음용도로 사용합니다:
+- **주간 보안 브리핑** - 경영진과 함께
+- **월간 보안 검토** - 이해관계자와 함께
+- **분기별 비즈니스 검토** - 보안 상태 포함
+- **보드 프레젠테이션** - 보안 상태에 대해
+
+### 의사결정
+
+Executive Dashboard는 다음을 지원합니다:
+- **예산 계획** - 보안 개선용
+- **리소스 할당** - 보안 이니셔티브용
+- **위험 평가** - 비즈니스 의사결정용
+- **규정 준수 보고** - 감시자 및 규제 기관에
+
+### 커뮤니케이션
+
+Executive Dashboard를 공유하여:
+- **진도 입증** - 보안 이니셔티브에서
+- **성과 강조** - 보안 개선에서
+- **인식 제고** - 보안 우선순위에 대해
+- **신뢰도 구축** - 보안 상태에서
+
+## General Dashboard와의 관계
+
+Executive Dashboard와 General Dashboard는 함께 작동합니다:
+
+| **Executive Dashboard** | **General Dashboard** |
+|-------------------------|----------------------|
+| 고수준 메트릭 | 상세 발견 |
+| 비즈니스 중심 | 기술 중심 |
+| 전략적 뷰 | 운영 뷰 |
+| 빠른 개요 | 심화 분석 |
+| 경영진용 | 기술 팀용 |
+
+<Admonition type="info" title="대시보드 관계">
+두 대시보드 모두 동일한 기본 데이터를 사용하므로 일관성이 보장됩니다. Executive Dashboard는 "무엇"과 "왜"를 제공하며, General Dashboard는 "어떻게"와 "어디"를 제공합니다.
+</Admonition>
+
+## 모범 사례
+
+<Admonition type="tip" title="정기 업데이트">
+경영진에게 현재 보안 인사이트를 제공하기 위해 Executive Dashboard가 정기적으로(주간 또는 격주) 업데이트되는지 확인하세요.
+</Admonition>
+
+<Admonition type="tip" title="사용자 정의">
+조직의 보안 우선순위 및 규정 준수 요구사항과 가장 관련성 높은 메트릭을 강조하도록 Executive Dashboard를 사용자 정의하는 것을 고려하세요.
+</Admonition>
+
+<Admonition type="tip" title="대시보드 사용">
+두 대시보드를 함께 사용합니다: Executive Dashboard를 고수준 상태로, General Dashboard를 상세 해결용으로 사용합니다.
+</Admonition>
+
+## 자세히 알아보기
+
+- [General Dashboard](../general-dashboard) - 상세 기술 대시보드
+- [Permissions Analysis](../permissions-analysis) - 그래프 기반 접근 분석
+- [Cluster Secrets Scanning](../cluster-secrets-scanning) - 노출된 자격증명 탐지
+- [Usage Guide](/docs/usage) - SAT 워크플로우 실행 및 대시보드 접근에 대한 지침

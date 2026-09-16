@@ -1,0 +1,99 @@
+---
+sidebar_position: 2
+---
+
+import Admonition from '@theme/Admonition';
+
+{/* 한국어 번역본 — 원문(수정 전): https://github.com/databricks-industry-solutions/security-analysis-tool · Databricks License에 따라 번역·재배포됨 */}
+
+# 설치
+
+<Admonition type="note" title="참고">
+
+* **SAT v0.2.0** 이상에서는 Unity Catalog에 대한 완전한 지원을 제공합니다. 이제 hive_metastore로 제한되지 않고 자신의 카탈로그를 선택할 수 있습니다. 또한 스키마 이름을 자유롭게 선택할 수 있습니다.
+
+* **배포 요구사항**
+  * **AWS/GCP:** Databricks 계정당 워크스페이스마다 최소한 하나의 SAT 설정이 필요합니다.
+  * **Azure:** Azure 구독당 워크스페이스마다 최소한 하나의 SAT 설정이 필요합니다.
+  * SAT는 구성된 Service Principal을 사용하여 계정 및 워크스페이스 API를 호출함으로써 설정을 액세스하고 분석합니다. 아래 링크된 설정 가이드의 지침을 따라 분석하려는 모든 워크스페이스에 Service Principal을 추가해야 합니다. 특정 워크스페이스를 분석 대상에서 <strong>제외</strong>하려는 경우 해당 워크스페이스에 Service Principal을 추가하지 마십시오.
+  
+* **네트워킹 및 액세스 고려사항**
+
+  * IP Access Control List(ACL)가 활성화된 계정 및 대상 워크스페이스를 분석하기 위해 Serverless 또는 Classic Compute에서 실행되는 SAT는 해당 ACL이 SAT 워크스페이스에서의 액세스를 허용하도록 업데이트되어야 합니다.
+    * IP Access Control List(ACL)가 계정 수준에서 활성화되어 있고 Serverless에서 SAT를 실행 중인 경우 계정 수준 API를 허용 목록에 추가해야 하면 계정 담당자에게 문의하십시오.
+  * Serverless Compute에서 실행되는 SAT는 SAT 워크스페이스에 송신 제어가 구성된 경우 다른 워크스페이스에 액세스할 수 없습니다. 이 경우 대상 워크스페이스에서 별도의 SAT를 구성하여 분석을 수행해야 합니다.
+
+* **검토 및 준수**
+
+  SAT 보고서를 바탕으로 보안 개선을 구현하기 전에:
+    * 비즈니스 관계자, 관리자, 보안 팀 및 감사자와 함께 보고서를 검토하십시오.
+    * 모든 편차가 완화 조치를 필요로 하는 것은 아닙니다 — 조직의 보안 요구사항에 따라 권장사항을 평가하십시오.
+    * 일부 권장사항은 **비용 영향** 또는 <strong>종속성 제한</strong>이 있을 수 있습니다.
+    * 보안 설정을 변경하기 전에 개별 기능 문서를 참조하여 영향을 완전히 이해하십시오.
+    * SAT는 Databricks 배포의 보안 설정을 확인하는 데 도움을 주기 위해 설계된 생산성 도구입니다. 배포의 보안 태세에 대한 인증서 또는 공식적인 증명으로 사용되도록 의도되지 않았습니다.
+
+</Admonition>
+
+이 가이드에 따라 Databricks 워크스페이스에서 <strong>Security Analysis Tool (SAT)</strong>을 설정하십시오.
+
+## 사전 요건 {#prerequisites}
+
+<Admonition type="note" title="참고">
+
+SAT는 특히 Databricks **Premium** 또는 **Enterprise** 계층의 고객에게 유리합니다. 대부분의 검사 및 권장사항에는 이 계층 이상에서만 사용 가능한 보안 기능이 포함되어 있습니다.
+
+</Admonition>
+
+설치를 진행하기 전에 다음 사전 요건을 확인하십시오:
+
+- Python 3.9 이상
+- 프로필이 로그인된 Databricks CLI 설치 ([여기](https://docs.databricks.com/en/dev-tools/cli/install.html) 참조)
+- Databricks 계정 ID
+- Databricks SQL Warehouse (SQL 대시보드를 실행하기 위해)
+- 워크스페이스에서 PyPI 액세스 (SAT 유틸리티 라이브러리를 설치하기 위해)
+
+클라우드 플랫폼 중 Databricks가 호스팅되는 곳에 SAT를 설정할 수 있습니다. 클라우드 제공자별 설정 가이드를 따르십시오:
+
+- [AWS 설정 가이드](./standard/aws.mdx)
+- [Azure 설정 가이드](./standard/azure.mdx)
+- [GCP 설정 가이드](./standard/gcp.mdx)
+
+<Admonition type="note" title="Terraform 설치">
+
+SAT는 Terraform을 사용하여 배포할 수 있습니다. 조직에서 Terraform을 사용하는 경우 Terraform 기반 배포 지침을 따르는 것이 좋습니다:
+
+* [SAT AWS Terraform 배포](./terraform/aws.mdx)
+* [SAT Azure Terraform 배포](./terraform/azure.mdx)
+* [SAT GCP Terraform 배포](./terraform/gcp.mdx)
+
+</Admonition>
+
+## SAT 제거
+<Admonition type="note" title="참고">
+
+SAT는 새 **security_analysis** 스키마와 함께 Delta 테이블을 생성합니다. 기존 SAT 사용자인 경우 다음 명령을 실행하십시오:
+
+### Hive Metastore 기반 스키마
+
+```sql
+  drop database security_analysis cascade;
+```
+
+### Unity Catalog 기반 스키마
+
+```sql
+  drop database <uc_catalog_name>.<schema_name> cascade;
+```
+
+</Admonition>
+### 표준 설정
+
+
+* **/Workspace/Applications/SAT** 폴더 삭제
+* 다음 워크플로우 삭제:
+  * **SAT Initializer Notebook**
+  * **SAT Driver Notebook**
+* **SAT** 대시보드 삭제
+
+### Terraform 설정
+* **terraform destroy** 명령 실행
