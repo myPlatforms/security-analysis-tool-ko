@@ -8,160 +8,70 @@ import Admonition from '@theme/Admonition';
 
 # 사용법
 
-<Admonition type="note" title="구성 참고">
+SAT 앱을 배포하고 나면([설치](./installation/index.mdx) 참조) 모든 작업을 앱 자체에서 진행합니다. 가져올 노트북이나 게시할 대시보드가 없습니다.
 
-**Workspace -> Applications -> SAT -> files -> configs ->** `self_assessment_checks.yaml`로 이동하여 나열된 수동 검사의 `"enabled"` 값이 환경에 따라 `true` 또는 `false`로 설정되어 있는지 확인하세요. SAT 도구는 다른 모든 구성을 자동으로 평가합니다.
-
+<Admonition type="note" title="앱 열기">
+Databricks 워크스페이스의 **Compute → Apps → security-analysis**에서 앱을 찾은 다음 **Open**을 클릭하세요.
 </Admonition>
 
-## SAT 작업 및 파이프라인 실행
+## 1단계 — 최초 실행 설정 완료 {#step-1--complete-first-run-setup}
 
-> **참고:** 이러한 작업은 워크스페이스당 최대 10분까지 실행될 수 있습니다.
+앱을 처음 열면 설정 화면이 표시됩니다. 다음을 입력합니다:
 
-**Jobs and Pipelines** 창에는 **SAT Initializer Notebook**과 **SAT Driver Notebook** 두 가지 작업이 있어야 합니다.
+- <strong>카탈로그 및 스키마</strong> — SAT가 결과를 저장하는 위치입니다. 앱이 스키마를 생성하고 소유합니다. 접근할 수 있는 카탈로그를 선택하거나 카탈로그 이름을 직접 입력하세요.
+- **SQL warehouse** — 분석 쿼리와 알림을 실행합니다.
+- <strong>계정 자격 증명</strong> *(선택 사항, 계정 전체 데이터용)* — <strong>계정 ID</strong>와 서비스 주체의 <strong>클라이언트 ID + secret</strong>(해당 서비스 주체는 <strong>Account admin</strong> 역할을 보유해야 합니다). 이 자격 증명이 있으면 Account/Workspace/Metastore Admin 탐지, 계정 사용자 및 그룹, 그 밖의 계정 전체 보고서를 사용할 수 있습니다. 자격 증명은 <strong>Unity Catalog 시크릿</strong>으로 저장되며 시크릿 범위(secret scope)가 필요하지 않습니다. 자격 증명이 없으면 SAT는 현재 워크스페이스만 보고합니다.
+- <strong>수집 범위 및 컴퓨팅</strong> —
+  - <strong>스캔할 워크스페이스:</strong> 이 워크스페이스만, 또는 여러 워크스페이스. 이 설정은 리소스 권한 수집과 시크릿 스캔 <strong>모두</strong>에 적용됩니다. *이 워크스페이스만*은 둘 다 현재 워크스페이스로 제한하고, *여러 워크스페이스*는 서비스 주체가 <strong>관리하는</strong> 모든 워크스페이스를 대상으로 합니다. 다중 워크스페이스 집합에 워크스페이스를 추가하려면 서비스 주체를 해당 워크스페이스의 <strong>워크스페이스 관리자(workspace admin)</strong>로 만든 다음 **Data Collection → Manage → Sync workspaces**를 실행하세요(아래 참조). 계정 자격 증명이 설정되어 있으면 ID 및 관리자 데이터는 항상 계정 전체 범위입니다.
+  - <strong>작업 컴퓨팅:</strong> Serverless(권장) 또는 클래식. 클래식은 워크스페이스가 지원하는 경우에 제공되며, 실제로 Serverless 전용인 워크스페이스에서는 클래식이 사용 불가로 표시됩니다.
+  - <strong>노트북 및 폴더 권한 스캔:</strong> 기본적으로 꺼져 있습니다. 켜면 워크스페이스 트리 전체를 순회하므로 수집 실행마다 완료 시간이 길어집니다.
 
-- **SAT Initializer Notebook**을 먼저 실행하세요. 한 번만 성공적으로 완료하면 되지만, 필요한 경우 다시 실행할 수 있습니다.
-- 초기화 프로그램이 완료되면 **SAT Driver Notebook**을 실행합니다. 이는 반복적으로 실행할 수 있습니다. 기본적으로 매주 월요일, 수요일, 금요일에 실행하도록 예약되어 있습니다.
-- 선택적으로 **SAT Secrets Scanner Notebook**을 실행하여 TruffleHog를 사용하여 워크스페이스 노트북에서 노출된 시크릿을 스캔할 수 있습니다. 필요에 따라 온디맨드로 실행하거나 보안 요구사항에 따라 별도로 예약할 수 있습니다.
-
-작업 및 파이프라인 실행이 완료되면 설치 시 설정된 카탈로그 아래에서 **SAT** 스키마를 **Catalog** 창에서 볼 수 있어야 합니다.
-
-<div className='bg-gray-100 p-4 rounded-lg mb-6'>
- <img src={useBaseUrl('/img/catalog_view.png')} alt="카탈로그 보기" />
-</div>
-
-## SAT 대시보드 액세스 및 보기
-
-SAT는 다양한 대상과 사용 사례에 맞게 여러 대시보드를 제공합니다:
-
-1. **Main SAT Dashboard** - `[SAT] Security Analysis Tool - Assessment Results`  
-   모든 범주에서 상세한 보안 결과를 포함한 포괄적인 대시보드입니다.
-
-2. **Executive Dashboard**  
-   보안 태세의 빠른 개요가 필요한 이해관계자 및 임원진을 위해 설계된 간소화된 고수준 보기입니다.
-
-3. **Secret Scanner Dashboard**  
-   Databricks 노트북 전체에서 노출된 자격증명(API 키, 토큰, 비밀번호)을 감지하고 보고하는 특수 대시보드입니다.
-
-<Admonition type="tip" title="Databricks One 통합">
-<strong>Databricks One</strong>을 사용하여 SAT 대시보드에 액세스하고 조직 전체에서 공유할 수 있으므로 보안 인사이트를 이해관계자에게 더 쉽게 배포할 수 있습니다.
+<Admonition type="tip" title="모든 항목은 다시 구성할 수 있습니다">
+이 항목들은 나중에 **Settings**(카탈로그/스키마, 웨어하우스, 모델, 자격 증명)와 **Data Collection → Manage**(범위, 컴퓨팅, 노트북/폴더 수집)에서 언제든지 변경할 수 있습니다. 컴퓨팅이나 범위를 변경하면 수집 작업이 자동으로 다시 프로비저닝됩니다.
 </Admonition>
 
-### 대시보드 구성
+<Admonition type="note" title="워크스페이스 추가 또는 제거 — Sync workspaces">
+SAT가 스캔하는 워크스페이스는 서비스 주체가 각 워크스페이스의 <strong>워크스페이스 관리자(workspace admin)</strong>인지에 따라 결정됩니다. 서비스 주체를 워크스페이스 관리자로 추가(또는 제거)한 후 **Data Collection → Manage → Sync workspaces**를 여세요. SAT가 계정의 워크스페이스를 나열하고 서비스 주체가 관리하는 워크스페이스를 활성화합니다. 이는 앱 안에서 명시적으로 수행하는 작업이며, 수동 SQL이나 수집 작업 재실행이 필요하지 않습니다.
 
-대시보드는 기본적으로 SAT 설정 중에 사용된 사용자 프로필 또는 Service Principal이 소유합니다.
-대시보드를 실행할 때 오류가 발생하면 대부분 권한 문제로 인한 것입니다. 이 동작을 업데이트하려면:
+범위와 동기화는 함께 동작합니다. <strong>수집 범위를 "Multiple workspaces"로 전환하면 동기화가 자동으로 실행</strong>되므로, 처음 설정할 때는 보통 Multiple을 선택하기만 하면 됩니다. 별도의 **Sync workspaces** 버튼은 이후 서비스 주체를 관리자로 추가하거나 제거할 때 집합을 새로 고치는 용도입니다. 범위가 아직 "This workspace only"인 상태에서 동기화하면 추가 워크스페이스가 활성화되기는 하지만 Multiple로 전환할 때까지 스캔되지 않으며, 앱이 이를 알려 줍니다.
+</Admonition>
 
-1. 대시보드를 클릭하고 오른쪽 상단에서 **"Share"** 버튼을 클릭하세요.
-2. 톱니바퀴 아이콘을 클릭하고 **"Assign new owner"**를 선택하세요. 대시보드의 새 소유자를 선택하세요. **SAT** 카탈로그/스키마와 기본 테이블에 액세스할 수 있는 사람도 소유권을 할당할 수 있습니다.
-3. 페이지 상단의 대시보드 이름 옆에 있는 **"Published"** 아이콘을 클릭하고 **"Draft"** 버전으로 전환하세요. **"Share"** 버튼 옆의 **"Publish"** 버튼을 클릭하세요.
-   - 다음 두 가지 자격증명 옵션 중 하나를 선택하세요:
-     - **자격증명 포함(기본값):** 모든 뷰어는 소유자의 자격증명과 컴퓨팅을 사용하여 쿼리를 실행합니다.
-       > 이는 일반적으로 액세스 권한이 없는 사용자에게 데이터를 노출할 수 있습니다.
-     - **자격증명 포함 안 함:** 각 뷰어는 대시보드를 보기 위해 워크스페이스 및 관련 데이터에 대한 액세스 권한이 있어야 합니다.
-       > 더 안전한 액세스 제어를 위해 이 옵션을 권장합니다.
-4. **"Published"** 모드에서 **"Share"** 버튼을 클릭하여 대시보드를 다른 팀원과 공유할 수 있습니다.
-    * 이것이 **SAT** 대시보드의 모습입니다:
+## 2단계 — 데이터 수집 실행 {#step-2--run-data-collection}
 
-<div className='bg-gray-100 p-4 rounded-lg mb-6'>
- <img src={useBaseUrl('/img/sat_dashboard_partial.png')} alt="보안 대시보드" />
-</div>
+**Data Collection** 페이지에는 SAT의 수집 작업(initializer, 권한 데이터 수집, 계정 보고서, 시크릿 스캐너)이 표시됩니다. 이 작업들은 일정에 따라 실행되며, 필요할 때 언제든지 직접 실행할 수 있습니다.
 
-## 알림 활성화
-왼쪽 창의 **SQL** 섹션 아래에서 **Alerts**로 이동합니다. **All Alerts**를 클릭하여 **SAT** 작업에서 만든 모든 알림을 봅니다.
+> 수집은 계정 크기에 따라 워크스페이스당 몇 분이 걸릴 수 있습니다.
 
-<div className='bg-gray-100 p-4 rounded-lg mb-6'>
- <img src={useBaseUrl('/img/alerts_view.png')} alt="알림 보기" />
-</div>
+<Admonition type="note" title="작업은 앱이 소유합니다">
+SAT는 앱의 서비스 주체로 이 작업들을 직접 생성하고 관리합니다. 노트북을 가져오거나 예약할 필요가 없으며, 일정, 범위, 컴퓨팅은 앱에서 조정합니다.
+</Admonition>
 
-알림 중 하나를 클릭하여 세부 정보를 봅니다.
-<div className='bg-gray-100 p-4 rounded-lg mb-6'>
- <img src={useBaseUrl('/img/alert_details.png')} alt="알림 세부 정보" />
-</div>
+## 3단계 — 결과 보기 {#step-3--view-results}
 
-"Add Schedules" 버튼을 클릭합니다. "Settings" 탭에서 알림이 트리거될 일정을 정의할 수 있습니다.
-<div className='bg-gray-100 p-4 rounded-lg mb-6'>
- <img src={useBaseUrl('/img/alert_settings.png')} alt="알림 설정" />
-</div>
+모든 결과는 앱에 있습니다:
 
-다음으로 "Destinations" 탭을 클릭합니다. 여기에서 사용자(이메일) 또는 알림을 보낼 대상 개체를 검색할 수 있습니다. "Create"를 클릭하여 선택한 수신자와 함께 알림의 일정을 저장합니다.
-<div className='bg-gray-100 p-4 rounded-lg mb-6'>
- <img src={useBaseUrl('/img/alert_destination.png')} alt="알림 대상" />
-</div>
+- **Principal Analysis / Resource Analysis** — 누가 무엇에 접근할 수 있는지와 권한 상승 및 가장 위험. [Permissions Analysis](./functionality/permissions-analysis.mdx)를 참조하세요.
+- **Credential Exposure** — 노트북과 클러스터 구성의 하드코드된 시크릿. [Secret Scanning](./functionality/secret-scanning.mdx)을 참조하세요.
 
-## 구성 파일 업데이트(선택 사항)
-
-### 보안 모범 사례 수정 {#modifying-security-best-practices}
-
-**Workspace -> Applications -> SAT -> files -> notebooks -> Setup -> 7. update_sat_check_configuration**으로 이동합니다.
-
-이 유틸리티를 사용하여:
-- 개별 검사 활성화 또는 비활성화
-- 평가 값 수정
-- 각 검사의 알림 구성 업데이트
-
-[위젯 설정 구성](https://docs.databricks.com/aws/en/notebooks/widgets#configure-widget-settings-1)에서 이 노트북의 "Widget Change"를 "Do Nothing"으로 설정하세요.
+앱은 <strong>로그인한 사용자로</strong> 쿼리하므로 Unity Catalog가 각 사용자 본인의 권한을 적용합니다. 사용자는 자신에게 권한이 있는 결과만 봅니다.
 
 <div className='bg-gray-100 p-4 rounded-lg mb-6'>
- <img src={useBaseUrl('/img/upate_security_best_practices.png')} alt="update_sat_check_configuration" />
+ <img src={useBaseUrl('/img/principal_analysis_home.png')} alt="SAT 앱" />
 </div>
 
-### 워크스페이스 구성 파일 수정
+## 4단계 — 시크릿 스캔 구성 *(선택 사항)* {#step-4--configure-secret-scanning-optional}
 
-**수동 검사 값에 필수**
+**Credential Exposure** 페이지에서 **Scan Settings & Custom Detection Rules**를 열어 다음을 설정합니다:
 
-**Workspace -> Applications -> SAT -> files -> notebooks -> Setup -> 8. update_workspace_configuration**으로 이동합니다.
+- <strong>스캔 범위</strong> — 모든 노트북을 스캔하거나(권장하며, 화면에 현재 노출 전체가 반영됩니다) 최근 *N*일 이내에 수정된 노트북만 스캔합니다.
+- <strong>사용자 지정 탐지 규칙</strong> — SAT의 기본 제공 탐지기 위에 자체 패턴(이름, 키워드, 정규식)을 추가합니다. 규칙은 변경하거나 삭제할 수 있는 편집 가능한 행으로 표시됩니다.
 
-이 유틸리티를 사용하여:
-- `analysis_enabled`를 `True`로 설정하여 특정 워크스페이스의 분석을 활성화하거나, `False`로 설정하여 비활성화합니다.
-- 다른 워크스페이스는 끄면서 특정 워크스페이스를 켜서 중점적으로 실행합니다.
-- "Apply Setting to All Workspaces" 옵션을 사용하여 여러 워크스페이스에 구성 변경 사항을 적용합니다.
+변경 사항은 스캐너 구성에 저장되어 <strong>다음 스캔 실행</strong>부터 적용되며, 재배포나 노트북 편집이 필요 없습니다. 자세한 내용은 [Secret Scanning](./functionality/secret-scanning.mdx) 페이지를 참조하세요.
 
-[위젯 설정 구성](https://docs.databricks.com/aws/en/notebooks/widgets#configure-widget-settings-1)에서 이 노트북의 "Widget Change"를 "Do Nothing"으로 설정하세요.
+## 5단계 — 알림 설정 *(선택 사항)* {#step-5--set-up-alerts-optional}
 
-각 워크스페이스에 대한 수동 검사 값 업데이트:
-- **sso_enabled**: 워크스페이스에 Single Sign-On (SSO)이 활성화되어 있으면 `True`로 설정합니다.
-- **scim_enabled**: 사용자 및 그룹 프로비저닝을 위해 SCIM 통합이 구성되어 있으면 `True`로 설정합니다.
-- **vpc_peering_done**: 워크스페이스가 다른 VPC와 피어링되어 있지 않으면 `False`로 설정합니다.
-- **object_storage_encrypted**: 객체 스토리지 버킷이 암호화되어 있으면 `True`로 설정합니다.
-- **table_access_control_enabled**: 클러스터에 사용자 격리를 강제하기 위해 Table Access Control (ACLs)이 활성화되어 있으면 `True`로 설정합니다.
+**Alerts** 페이지에서 시크릿 스캔 결과에 대한 이메일/알림(예: "하드코드된 자격 증명이 하나라도 탐지됨")을 생성합니다. 조건, 확인 주기, 알릴 대상을 선택하세요. 알림은 표준 Databricks SQL 알림이므로 워크스페이스의 **Alerts**에도 표시되며, 앱이 제거되더라도 계속 동작합니다.
 
-이러한 설정은 수동 검사를 실행하고 정확한 **SAT** 분석 결과를 보장하는 데 중요합니다.
-
-<div className='bg-gray-100 p-4 rounded-lg mb-6'>
- <img src={useBaseUrl('/img/update_workspace_configuration.png')} alt="update_workspace_configuration" />
-</div>
-
-## Secret Scanning 구성(선택 사항) {#configuring-secret-scanning-optional}
-
-**SAT Secrets Scanner**는 TruffleHog를 사용하여 Databricks 워크스페이스 노트북에서 노출된 시크릿을 감지합니다. 여기에는 다음 감지가 포함됩니다:
-- Databricks 특정 토큰(DKEA, DAPI, DOSE)
-- AWS, Azure, GCP 클라우드 자격증명
-- API 토큰 및 키(GitHub, Slack, Stripe 등)
-- 개인 키 및 기타 민감한 자격증명
-
-### 구성
-
-시크릿 스캔 동작은 `configs` 폴더에 있는 `trufflehog_detectors.yaml` 파일을 통해 구성할 수 있습니다:
-
-- **days_back**: 수정된 노트북을 검색할 기간을 제어합니다
-  - 지난 날짜의 노트북을 스캔하려면 `1`로 설정(기본값)
-  - 지난 주의 노트북을 스캔하려면 `7`로 설정
-  - 워크스페이스의 **모든 노트북**을 스캔하려면 `0`으로 설정(시간 필터 없음)
-- **page_size**: API 페이지당 처리할 노트북의 수(기본값: 50)
-- **custom detectors**: 조직별 시크릿 형식을 감지하기 위해 사용자 정의 정규식 패턴 추가
-
-### 방화벽 허용 목록 요구사항
-
-환경에서 방화벽을 사용하는 경우 시크릿 스캔이 TruffleHog를 다운로드하고 필요한 리소스에 액세스할 수 있도록 다음 GitHub 도메인을 허용 목록에 추가해야 할 수 있습니다:
-
-방화벽 허용 목록에 다음 URL을 추가합니다:
-
-- `raw.githubusercontent.com`
-- `github.com`
-- `token.actions.githubusercontent.com`
-- `release-assets.githubusercontent.com`
-
-### 시크릿 스캔 결과 보기
-
-시크릿 스캔 결과는 SAT 스키마 내의 `notebooks_secret_scan_results` 및 `clusters_secret_scan_results` 테이블에 저장되며 SAT Dashboard를 통해 검토할 수 있습니다.
+<Admonition type="warning" title="관리자 전용">
+알림 생성, 편집, 삭제는 <strong>워크스페이스 또는 계정 관리자</strong>로 제한됩니다. 다른 사용자는 알림을 보고 읽기 전용 "test condition" 확인을 실행할 수 있지만, 생성/편집/삭제 컨트롤은 표시되지 않습니다.
+</Admonition>

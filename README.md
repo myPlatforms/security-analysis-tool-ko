@@ -1,13 +1,15 @@
-# Databricks SAT — 한국어 번역본 (비공식)
+# Databricks SAT — 한국어 버전
 
-Databricks **Security Analysis Tool (SAT)** 공식 문서의 **비공식 한국어 번역본**입니다.
+Databricks **Security Analysis Tool (SAT)** 공식 문서 기반으로 작성된 **한국어 버전**입니다.
 
+- **원문 기준**: v1.0.0 (커밋 23805b6)
 - **원문 리포지토리**: https://github.com/databricks-industry-solutions/security-analysis-tool
 - **원문 문서**: https://databricks-industry-solutions.github.io/security-analysis-tool/
 - **한글 문서(배포)**: https://myplatforms.github.io/security-analysis-tool-ko/
 
-SAT는 Databricks 계정 및 워크스페이스의 보안 구성을 분석해, Databricks 보안 모범사례를 따르도록
-권고 사항을 제공하는 도구입니다.
+SAT는 Databricks 계정 전체에서 누가 무엇에 액세스할 수 있는지(권한 분석)와 노트북·클러스터 구성에
+노출된 하드코딩 시크릿(시크릿 스캔)을 하나의 Databricks App에서 보여 주는 도구입니다. v1.0.0부터 핵심
+보안 모범사례 검사와 대시보드는 Governance Hub Security 탭으로 옮겨져 SAT에서 폐지되었습니다.
 
 ## ⚠️ 고지 (License / Attribution)
 
@@ -19,14 +21,14 @@ SAT는 Databricks 계정 및 워크스페이스의 보안 구성을 분석해, D
 - 원본 `LICENSE` 및 `NOTICE` 파일을 그대로 포함합니다.
 - 번역 과정에서 의미가 왜곡되었을 수 있으므로, **정확한 최신 정보는 반드시 원문을 확인**하세요.
 
-> 이 번역본은 학습·참고 목적의 비공식 자료이며 Databricks가 공식적으로 지원(SLA)하지 않습니다.
+> 이 한국어 버전은 학습·참고 목적의 자료이며 Databricks가 공식적으로 지원(SLA)하지 않습니다.
 
 ## 문서 구성
 
 | 영역 | 내용 |
 |------|------|
 | 개요 | SAT를 쓰는 이유, 프로젝트 지원 범위 |
-| 기능 | 일반 대시보드, 임원용 대시보드, 권한 분석, 클러스터·시크릿 스캐닝 |
+| 기능 | SAT 앱, 권한 분석, 시크릿 스캔 |
 | 설치 | 표준 설치(AWS·Azure·GCP), Terraform 설치(AWS·Azure·GCP) |
 | 운영 | 사용법, 업그레이드, FAQ, 문제 해결 |
 
@@ -64,3 +66,4 @@ GitHub Pages 소스는 `gh-pages` 브랜치(루트)로 설정되어 있습니다
 - `docusaurus.config.ts`: `baseUrl`, `organizationName`, `projectName`, 로케일(`ko`), 제목/태그라인/네비게이션/푸터(출처 표기)
 - `sidebars.ts`, 랜딩 페이지(`src/pages/index.tsx`)의 UI 텍스트 한국어화
 - 코드 블록·Terraform·CLI·리소스명·링크·앵커·이미지는 원문 그대로 유지
+- 원문 `static/img`의 이미지 중 문서 어디에서도 참조하지 않는 이미지는 포함하지 않음

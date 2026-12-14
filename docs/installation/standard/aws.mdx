@@ -12,17 +12,15 @@ import AccordionItem from '@site/src/components/AccordionItem';
 이 가이드는 AWS Databricks에서 <strong>Security Analysis Tool (SAT)</strong>을 설정하는 과정을 안내합니다.
 
 <Admonition type="warning" title="Unity Catalog 필수">
-<strong>SAT v0.5.0 이상에서는 Unity Catalog가 필수입니다.</strong> SAT를 설치하기 전에 Databricks 환경에서 Unity Catalog가 활성화되어 있는지 확인하십시오.
+<strong>SAT에는 Unity Catalog가 필수입니다.</strong> SAT를 설치하기 전에 Databricks 환경에서 Unity Catalog가 활성화되어 있는지 확인하십시오.
 </Admonition>
 
-<Admonition type="info" title="AWS GovCloud 지원">
-SAT는 Civilian Shard의 <strong>AWS GovCloud</strong>와 호환됩니다. AWS GovCloud에서 SAT를 설치하고 실행하려면 클래식 컴퓨팅 리소스를 사용하십시오.
-
-**참고:** DoD Shard 호환성은 곧 제공될 예정입니다.
+<Admonition type="info" title="AWS GovCloud & DoD 지원">
+SAT는 <strong>AWS GovCloud</strong>(FedRAMP)와 <strong>AWS DoD IL5</strong>를 지원합니다. 각 환경에 맞는 계정 콘솔 호스트를 자동으로 결정합니다(GovCloud는 `accounts.cloud.databricks.us`, DoD는 `accounts-dod.cloud.databricks.mil`). GovCloud/DoD에서는 워크스페이스 간 수집에 클래식 컴퓨팅을 사용하십시오.
 </Admonition>
 
 <Admonition type="tip" title="Premium & Enterprise 계층에 최적">
-SAT는 특히 Databricks **Premium** 또는 **Enterprise** 계층의 고객에게 유리합니다. 대부분의 검사 및 권장사항에는 이 계층에서만 사용 가능한 보안 기능이 포함되어 있습니다.
+SAT는 특히 Databricks **Premium** 또는 **Enterprise** 계층의 고객에게 유리합니다. 이 계층에서는 Unity Catalog와 SAT가 분석하는 더 풍부한 액세스 제어를 사용할 수 있습니다.
 </Admonition>
 
 ## 사전 요건
@@ -33,7 +31,7 @@ SAT는 특히 Databricks **Premium** 또는 **Enterprise** 계층의 고객에�
 - ✅ Databricks Account Console에서 적절한 권한
 - ✅ 설치 워크스페이스에 연결된 메타스토어
 - ✅ Databricks CLI 설치 및 구성
-- ✅ **Python 버전이 3.12보다 낮음** (install.sh를 사용한 로컬 설치의 경우)
+- ✅ **Python 3.9 이상** (3.9–3.12, 로컬 설치 프로그램 실행용)
 
 ---
 
@@ -72,7 +70,7 @@ Service Principal을 사용하면 SAT가 Databricks 워크스페이스로 인증
 ## 단계 2: 설치 실행
 
 <Admonition type="note" title="필요한 자격 증명">
-시작하기 전에 다음 자격 증명을 준비하십시오:
+앱의 <strong>앱 내 설정(in-app setup)</strong>을 위해 다음을 준비하십시오(`install.sh` 실행 중이 아니라 설치 후 앱에서 입력합니다):
 
 - 🔑 **Databricks 계정 ID**
 - 🔑 **Databricks Service Principal ID** (단계 1의 Client ID)
@@ -115,8 +113,16 @@ chmod +x install.sh
 
 ---
 
-<Admonition type="note" title="권한 분석 앱 설정">
-권한 분석 앱을 설정하고 올바르게 실행되도록 하려면 [권한 분석 설정](../terraform/index.mdx#permissions-analysis-setup) 섹션을 참조하십시오.
+<Admonition type="note" title="앱에서 설정 마무리">
+`install.sh`가 앱을 배포한 후 앱을 열고(**Compute → Apps → security-analysis**) 앱 내 설정을 완료하십시오. 결과 카탈로그/스키마, SQL 웨어하우스, 그리고 (선택 사항) 계정 전체 데이터를 위한 계정 자격 증명을 설정합니다. 권한 분석은 앱에 내장되어 있으므로 따로 구성할 앱이 없습니다.
+</Admonition>
+
+<Admonition type="info" title="앱 배포 — 소스 폴더 선택">
+`install.sh`는 앱 코드를 <strong>`/Workspace/Applications/SAT/files/app/security-analysis-tool`</strong>에 업로드하고 배포까지 수행합니다. **Databricks Apps UI**(Compute → Apps → security-analysis → Deploy)에서 배포하거나 재배포하는 경우에는 반드시 이 폴더를 앱의 <strong>소스 코드 경로(source code path)</strong>로 선택해야 합니다. CLI에서는 `databricks apps deploy security-analysis --source-code-path /Workspace/Applications/SAT/files/app/security-analysis-tool`이 같은 작업입니다.
+</Admonition>
+
+<Admonition type="tip" title="여러 워크스페이스 스캔">
+SAT가 설치된 워크스페이스 외의 워크스페이스까지 다루려면, 스캔하려는 각 워크스페이스에 SAT 서비스 주체를 <strong>워크스페이스 관리자(workspace admin)</strong>로 추가한 다음, 앱에서 **Data Collection → Manage**를 열고 **Compute & scope**를 **Multiple workspaces**로 설정하고(Multiple로 전환하면 워크스페이스 동기화가 자동으로 실행됩니다), 패널의 "Will scan: N workspaces" 개수를 확인하십시오. 나중에 서비스 주체를 관리자로 추가하거나 제거할 때마다 **Manage → Sync workspaces**를 사용하십시오. 전체 워크플로는 [사용 가이드](../../usage.mdx)를 참조하십시오.
 </Admonition>
 
 축하합니다! 🎉 AWS Databricks에서 SAT를 성공적으로 설치했습니다.
@@ -141,7 +147,7 @@ SAT는 이제 Databricks 워크스페이스를 분석할 준비가 되었습니�
 
 **리소스:**
 - [FAQ 페이지](../../faq.mdx)에서 일반적인 질문 검토
-- [진단 노트북](../../troubleshooting.mdx)을 사용하여 설정 확인
+- 앱 내 요구 사항 확인(**Settings → Re-run setup**)을 사용하여 설정 확인
 - [문제 해결 가이드](../../troubleshooting.mdx)에서 특정 오류 확인
 
 **여전히 도움이 필요하신가요?** sat@databricks.com으로 문의하십시오.

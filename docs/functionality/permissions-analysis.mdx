@@ -9,7 +9,7 @@ import AccordionItem from '@site/src/components/AccordionItem';
 
 # Permissions Analysis
 
-Permissions Analysis는 SAT의 검증된 구성 보안 검사를 Databricks 계정 전체의 종합적 "누가 어떤 리소스에 접근할 수 있는가"로 확장하는 그래프 기반 권한 분석 도구입니다.
+Permissions Analysis는 Databricks 계정 전체에서 "누가 어떤 리소스에 접근할 수 있는가"와 그 접근이 어디에서 위험한지를 보여주는 그래프 기반 도구입니다.
 
 <Admonition type="warning" title="중요 고려사항">
 Permissions Analysis는 불완전하고 시점별 데이터를 가질 수 있습니다. 산출물은 가시성 및 감사 보조이지 권위 있는 규정 준수 결정이 아닙니다.
@@ -63,20 +63,19 @@ Permissions Analysis는 Databricks 권한을 쿼리 가능한 그래프 데이�
 
 ### 1단계: 데이터 수집 실행
 
-SAT는 설치 중에 "Deploy Permissions Analysis"에 동의할 때 "SAT Permissions Analysis - Data Collection" 작업을 자동으로 만들고 일정에 따라 자동으로 실행합니다.
-**수동으로 실행하려면:**
-1. **Jobs & Pipelines**로 이동합니다.
-2. **"SAT Permissions Analysis - Data Collection"**을 찾습니다.
-3. **"Run Now"**를 선택합니다.
-4. 완료까지 10~30분 소요(계정 크기에 따라 다름)
+SAT 앱은 <strong>"SAT Permissions Analysis - Data Collection"</strong> 작업을 프로비저닝하고 일정에 따라 실행합니다.
+<strong>필요할 때 실행하려면:</strong>
+1. 앱을 열고 **Data Collection** 페이지로 이동합니다.
+2. <strong>"SAT Permissions Analysis - Data Collection"</strong>을 실행합니다.
+3. 완료까지 10~30분 소요(계정 크기에 따라 다름)
 
 수집 작업은 Databricks API를 쿼리하여 환경의 정체성, 리소스 및 권한 관계의 완전한 그래프를 구축합니다.
 
-### 2단계: 권한 분석 - 노트북
+### 2단계: 수집이 구성하는 것
 
-데이터 수집이 완료되면 `/notebooks/brickhound/`의 사전 구축 인터랙티브 노트북을 사용합니다:
+데이터 수집과 계정 보고서는 `/notebooks/brickhound/` 노트북이 생성하며, 앱은 이 노트북들을 <strong>작업(jobs)</strong>으로 실행합니다. 직접 열거나 실행할 필요가 없습니다. 이 노트북들은 앱이 읽는 그래프와 `brickhound_*` 테이블을 채웁니다. 참고로 각 노트북이 생성하는 내용은 다음과 같습니다:
 
-| 노트북 | 목적 | 샘플 쿼리 |
+| 노트북(수집 엔진) | 목적 | 답하는 질문 예시 |
 |----------|---------|--------------|
 | `01_principal_resource_analysis.py` | 접근 패턴 쿼리 | "john.doe@company.com이 어떤 테이블에 접근할 수 있는가?"<br/>"누가 XYZ 리소스에 접근할 수 있는가" |
 | `02_escalation_paths.py` | 권한 상승 경로 찾기 | "이 계약자가 Account Admin에 도달할 수 있는가?" |
@@ -90,17 +89,17 @@ SAT는 설치 중에 "Deploy Permissions Analysis"에 동의할 때 "SAT Permiss
 `05`–`07`은 그래프 기반이 아닌 감사 로그/계정 SCIM 기반이므로 데이터 수집 작업이 먼저 실행될 필요가 없습니다. 각각 자신의 `brickhound_*` 테이블을 기록하고 예약 작업을 가집니다:
 
 - **`05_share_to_account.py`** → `brickhound_shared_to_account`. 기본적으로 보고서만; "account users" ACL 항목을 제거하려면 `remediate=yes`로 설정합니다. (SAT service principal은 각 영향 받은 워크스페이스의 멤버여야 함).
-- **`06_privileged_non_idp_identities.py`** → `brickhound_privileged_non_idp`. 계정/워크스페이스 관리자를 보유한 비-IdP(external ID 없음) 그룹 및 이러한 역할이 직접 지정된 사용자/service principal을 플래그합니다. 선택적 해결은 SCIM을 통해 `account_admin` 역할을 제거합니다.
+- **`06_privileged_non_idp_identities.py`** → `brickhound_privileged_non_idp`. 계정/워크스페이스 관리자를 보유한 비-IdP(`externalId` 없음) 그룹 및 이러한 역할이 직접 지정된 사용자/service principal을 플래그합니다. 선택적 해결은 SCIM을 통해 `account_admin` 역할을 제거합니다.
 - **`07_denylist_candidates.py`** → `brickhound_denylist_candidates`. **IdP 관리(외부)** 계정 그룹을 비활성 멤버 수로 순위 지정합니다(비활성 = 조회 기간 내 `system.access.audit` 활동 없음 — Automatic Identity Management "Inactive: No usage" 상태에 대한 휴리스틱). **Account Denylist Builder** 탭을 공급합니다. **AIM 주의:** Automatic Identity Management에서 외부 그룹 멤버십은 just-in-time으로 해결되며 계정 SCIM Groups API에서 반환되지 않으므로 멤버 기반 순위 지정은 채워진 그룹이 있어도 비어있을 수 있습니다. 그런 경우 대신 앱 탭의 Entra ID 동적 그룹 규칙 빌더를 사용합니다.
 :::
 
-### 3단계: 웹 UI (권장)
+### 3단계: 앱에서 탐색
 
-사용자 친화적 인터페이스의 경우 Permissions Analysis Databricks App을 배포합니다:
+Permissions Analysis는 SAT 앱에 내장되어 있으므로 따로 배포할 앱이 없습니다.
 
-**접근 위치:** `https://<workspace-url>/apps/sat-permissions-exp`
+**여는 위치:** `https://<workspace-url>/apps/security-analysis`(또는 **Compute → Apps → security-analysis**)에서 연 다음 **Principal Analysis** 및 **Resource Analysis** 페이지를 사용합니다.
 
-웹 UI는 다음을 제공합니다:
+앱은 다음을 제공합니다:
 
 - 보안 주체 및 리소스에 대한 인터랙티브 검색
 - 상승 경로 시각화
@@ -134,19 +133,13 @@ GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_collection_metadata  TO 
 
 이러한 권한이 없으면 앱을 열 때 일반적 오류 대신 누락된 테이블의 이름을 지정하는 친화적 배너가 표시됩니다.
 
-> **수동 재정의.** 범위를 수동으로 추가 또는 제거해야 하는 경우 Databricks UI에서 앱을 열고(**Compute → Apps → sat-permissions-exp** → **Edit** → **User authorization**) 범위 목록을 편집합니다. `["sql"]`의 IaC 기본값은 정상 사용에 충분합니다.
+> **수동 재정의.** 범위를 수동으로 추가 또는 제거해야 하는 경우 Databricks UI에서 앱을 열고(**Compute → Apps → security-analysis** → **Edit** → **User authorization**) 범위 목록을 편집합니다. `["sql"]`의 IaC 기본값은 정상 사용에 충분합니다.
 >
 > **SP 폴백.** 사용자 권한 부여가 지워지면(구성된 범위 없음) 앱은 자동으로 service principal 정체성으로 폴백하고 일회성 경고가 로깅됩니다. 기능은 변경되지 않습니다. `sql` 범위를 다시 추가하여 사용자별 적용을 복원합니다.
 
-#### 0.7.x에서 업그레이드
+#### 업그레이드 후 재동의
 
-기존 SAT 설치를 업그레이드하는 경우(Permissions Analysis 앱이 사용자 권한 부여 없이 실행되었던 경우) 이전에 앱을 열었던 각 사용자가 한 번 다시 동의해야 합니다. 그들은 그때까지 "누락된 `sql` 범위" 배너를 볼 것입니다. 3가지 해결책(가장 쉬운 순서):
-
-1. **개인/시크릿 창에서 앱 URL 열기** — 신선한 세션, 캐시된 동의 없음, 플랫폼이 동의를 즉시 요청합니다.
-2. **일반 브라우저에서 워크스페이스 도메인에 대한 쿠키 삭제**(Chrome → site cookies for `<workspace>.cloud.databricks.com` → delete), 그 후 앱을 다시 엽니다.
-3. **사용자 프로필 설정에서 이전 권한 취소** - 워크스페이스가 연결된 앱 목록을 노출하는 경우, 그 후 앱을 다시 엽니다.
-
-신규 설치는 이를 명중하지 않습니다. 신규 설치는 처음부터 `user_api_scopes: ["sql"]`을 선언하므로 첫 사용자 오픈은 올바른 범위 집합에 대해 자동으로 동의를 묻습니다.
+이전에 앱이 사용자 권한 부여 없이 실행되던 설치를 업그레이드하면, 이미 앱을 열었던 각 사용자가 한 번 다시 동의해야 합니다. 그때까지는 "누락된 `sql` 범위" 배너가 표시됩니다. 가장 빠른 해결책은 개인/시크릿 창에서 앱 URL을 여는 것입니다(새 세션이므로 플랫폼이 즉시 동의를 요청합니다). 워크스페이스 도메인의 쿠키를 삭제하거나 사용자의 연결된 앱 목록에서 이전 권한을 취소하는 방법도 됩니다. 신규 설치는 처음부터 `user_api_scopes: ["sql"]`을 선언하므로 처음 열 때 올바른 범위에 대한 동의를 자동으로 묻습니다.
 
 ## 주요 기능
 
@@ -196,7 +189,7 @@ GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_collection_metadata  TO 
 ### 모든 계정 사용자에게 공유된 공유 탐지
 
 **계정 사용자** 기본 제공 그룹과 공유된 리소스를 찾습니다. 이는 계정의 모든 사용자에게 접근을 부여합니다:
-- Lakeview 대시보드
+- 대시보드
 - AI/BI Genie Agents
 - Databricks Apps
 
@@ -207,7 +200,7 @@ GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_collection_metadata  TO 
 ### 특권 비-IdP 그룹 정체성 탐지
 
 정체성 공급자의 거버넌스를 우회하는 특권 접근을 표시합니다:
-- **IdP 관리되지 않는**(external ID 없음) 그룹이 **Account Admin** 또는 **Workspace Admin** 보유
+- **IdP 관리되지 않는**(`externalId` 없음) 그룹이 **Account Admin** 또는 **Workspace Admin** 보유
 - 이러한 역할이 **직접 지정된** 사용자 및 service principal
 
 탐지는 계정 SCIM API(계정 전체) + 워크스페이스 `admins` 그룹 멤버십을 사용합니다. 선택적이며 선택적 해결은 SCIM을 통해 `account_admin` 역할을 제거합니다.

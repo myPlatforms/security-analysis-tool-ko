@@ -11,7 +11,7 @@ import Admonition from '@theme/Admonition';
 ## Terraform 설정
 
 <Admonition type="warning" title="Unity Catalog 필수">
-**SAT v0.5.0 이상은 Unity Catalog이 필수입니다.** SAT를 설치하기 전에 Databricks 환경에서 Unity Catalog가 활성화되어 있는지 확인하세요.
+<strong>SAT에는 Unity Catalog가 필수입니다.</strong> SAT를 설치하기 전에 Databricks 환경에서 Unity Catalog가 활성화되어 있는지 확인하세요.
 </Admonition>
 
 ### 1단계: 필수 도구 설치
@@ -74,38 +74,19 @@ terraform plan
 terraform apply
 ```
 
-### 6단계: Databricks 작업 실행
+### 6단계: SAT 앱을 열고 설정 완료
 
-1. "SAT Initializer Notebook"을 실행합니다.
-   * 이 작업은 한 번 성공적으로 실행되어야 합니다. 여러 번 실행할 수 있지만 한 번의 성공적인 실행으로 충분합니다.
-
-2. "SAT Driver Notebook"을 실행합니다.
-   * 이 노트북은 주기적으로 실행되도록 예약할 수 있습니다(예: 매주 월요일, 수요일, 금요일).
-
-3. "SAT Secrets Scanner Notebook"을 실행합니다(선택 사항).
-   * 이 노트북은 TruffleHog를 사용하여 워크스페이스 노트북에서 노출된 시크릿을 검사합니다. 필요에 따라 온디맨드로 실행하거나 보안 요구 사항에 따라 예약할 수 있습니다.
-
-### 7단계: SAT 대시보드 액세스
-
-1. Databricks 워크스페이스의 왼쪽 메뉴에서 <strong>SQL > Dashboard</strong>로 이동합니다.
-2. <strong>SAT Dashboard</strong>를 선택하고, 드롭다운에서 Workspace를 선택한 후 대시보드를 새로고침합니다.
+1. 워크스페이스에서 <strong>Compute → Apps → security-analysis</strong>로 이동하여 <strong>Open</strong>을 클릭합니다.
+2. 앱 내 설정을 완료합니다. 결과 카탈로그/스키마, SQL 웨어하우스, (선택 사항) 계정 전체 데이터를 위한 계정 ID + 서비스 주체 자격 증명, 그리고 스캔 범위와 컴퓨팅을 설정합니다. [사용 가이드](../../usage.mdx)를 참조하세요.
+3. 앱이 자체 수집 작업을 프로비저닝하고 예약합니다. <strong>Data Collection</strong> 페이지에서 필요할 때 실행할 수 있습니다. 결과는 앱에 표시되며, 따로 게시할 대시보드는 없습니다.
 
 ### 보충 문서
 
 * [Databricks 문서 Terraform](https://docs.databricks.com/dev-tools/terraform/index.html)
 * [Databricks Terraform 제공자 문서](https://registry.terraform.io/providers/databricks/databricks/latest/docs)
 
-### 추가 고려 사항
-
-`sat_scope`라는 이름의 기존 시크릿 범위가 작업을 실패하게 하는 경우:
-
-1. `secrets.tf`에서 시크릿 범위 이름을 바꿉니다.
-2. `terraform apply`를 다시 실행합니다.
-3. `Workspace -> Applications -> SAT-TF/notebooks/Utils/initialize`의 6개 위치(`CMD 4` 및 `CMD 5`)에서 시크릿 범위 이름을 업데이트합니다.
-4. 실패한 작업을 다시 실행합니다.
-
-<Admonition type="note" title="권한 분석 앱 설정">
-권한 분석 앱을 설정하고 올바르게 실행하려면 [권한 분석 설정](./index.mdx#permissions-analysis-setup) 섹션을 참고합니다.
+<Admonition type="note" title="계정 자격 증명">
+SAT는 더 이상 `sat_scope` 시크릿 범위를 사용하지 않습니다. 계정 자격 증명(계정 전체 데이터용)은 앱의 설정 흐름에서 입력하며 Unity Catalog 시크릿으로 저장됩니다. 권한 분석은 앱에 내장되어 있으므로 따로 구성할 앱이 없습니다.
 </Admonition>
 
 축하합니다! 🎉 이제 SAT 사용을 시작할 준비가 되었습니다. SAT 실행 및 사용 방법에 대한 자세한 설명은 [여기](../../../functionality)를 클릭하세요.

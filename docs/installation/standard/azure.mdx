@@ -12,15 +12,15 @@ import AccordionItem from '@site/src/components/AccordionItem';
 이 가이드는 Azure Databricks에서 <strong>Security Analysis Tool (SAT)</strong>을 설정하는 과정을 안내합니다.
 
 <Admonition type="warning" title="Unity Catalog 필수">
-<strong>SAT v0.5.0 이상에서는 Unity Catalog가 필수입니다.</strong> SAT를 설치하기 전에 Databricks 환경에서 Unity Catalog가 활성화되어 있는지 확인하십시오.
+<strong>SAT에는 Unity Catalog가 필수입니다.</strong> SAT를 설치하기 전에 Databricks 환경에서 Unity Catalog가 활성화되어 있는지 확인하십시오.
 </Admonition>
 
 <Admonition type="info" title="Azure 구독">
-SAT는 Azure <strong>구독</strong>당 워크스페이스마다 최소한 하나의 SAT 설정이 필요합니다. 한 번의 배포로 같은 구독 내의 모든 워크스페이스를 모니터링할 수 있습니다.
+<strong>Databricks 계정</strong>당 SAT 앱 하나가 구독에 관계없이 계정의 모든 워크스페이스를 모니터링합니다. 구독별로 따로 배포할 필요가 더 이상 없습니다.
 </Admonition>
 
 <Admonition type="tip" title="Premium & Enterprise 계층에 최적">
-SAT는 특히 Databricks **Premium** 또는 **Enterprise** 계층의 고객에게 유리합니다. 대부분의 검사 및 권장사항에는 이 계층에서만 사용 가능한 보안 기능이 포함되어 있습니다.
+SAT는 특히 Databricks **Premium** 또는 **Enterprise** 계층의 고객에게 유리합니다. 이 계층에서는 Unity Catalog와 SAT가 분석하는 더 풍부한 액세스 제어를 사용할 수 있습니다.
 </Admonition>
 
 ## 사전 요건
@@ -31,71 +31,31 @@ SAT는 특히 Databricks **Premium** 또는 **Enterprise** 계층의 고객에�
 - ✅ Azure 클라우드 계정에서 적절한 권한
 - ✅ 설치 워크스페이스에 연결된 메타스토어
 - ✅ Databricks CLI 설치 및 구성
-- ✅ **Python 버전이 3.12보다 낮음** (install.sh를 사용한 로컬 설치의 경우)
+- ✅ **Python 3.9 이상** (3.9–3.12, 로컬 설치 프로그램 실행용)
 
 ---
 
-## 단계 1: Azure App Registration 생성
+## 단계 1: Service Principal 생성
 
-App Registration을 사용하면 SAT가 Azure 서비스 및 Databricks로 인증할 수 있습니다.
+Service Principal을 사용하면 SAT가 Databricks 계정 및 워크스페이스 API로 인증하여 보안 정보를 수집할 수 있습니다.
 
-<AccordionItem question="App Registration을 만드는 방법">
+<Admonition type="info" title="Databricks OAuth — Microsoft Entra / 테넌트 불필요">
+SAT는 AWS 및 GCP와 같은 방식으로 <strong>Databricks OAuth</strong>로 인증합니다. Databricks 계정 및 워크스페이스 API만 읽으므로 <strong>Microsoft Entra (Azure AD) 토큰, 테넌트 ID, Azure 구독이 관여하지 않습니다</strong>. Service Principal에는 Azure AD 앱 클라이언트 secret이 아니라 <strong>Databricks OAuth secret</strong>을 발급합니다.
+</Admonition>
 
-**Azure Portal에서 다음 단계를 따르십시오:**
-
-1. Azure Portal을 열고 <strong>Microsoft Entra ID</strong>로 이동
-2. `App registrations` → `New registration` 클릭
-3. App Registration의 이름 입력 (예: "SAT-App")
-4. 적절한 권한 선택 (최소 요구사항: 단일 테넌트 액세스)
-5. `Register` 클릭
-
-<div className='bg-gray-100 p-4 rounded-lg mb-6'>
-  <img src={useBaseUrl('/img/azure_app_reg.png')} alt="Azure App Registration" />
-</div>
-
-</AccordionItem>
-
----
-
-## 단계 2: 클라이언트 Secret 생성
-
-<AccordionItem question="App 클라이언트 Secret을 만드는 방법">
-
-**App Registration을 생성한 후:**
-
-1. 방금 생성한 App Registration을 열기
-2. `Certificates & secrets` → `New client secret` 클릭
-3. 클라이언트 secret에 대한 설명 입력
-4. 만료 날짜 선택
-5. `Add` 클릭
-6. **Secret 값을 즉시 복사하여 저장하십시오** (나중에 다시 볼 수 없습니다!)
-7. "Reader" 역할을 사용하여 구독에 앱 추가:
-   - [구독의 Access control (IAM) 섹션](https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-portal#step-2-open-the-add-role-assignment-page)으로 이동
-   - `Add role assignment` 클릭
-   - "Reader" 역할 선택
-   - App Registration에 할당
-
-</AccordionItem>
-
----
-
-## 단계 3: Databricks에 Service Principal 추가
-
-이제 Azure App Registration을 Databricks의 Service Principal로 연결합니다.
-
-<AccordionItem question="Service Principal을 추가하는 방법">
+<AccordionItem question="Service Principal을 만드는 방법">
 
 **Databricks Account Console에서 다음 단계를 따르십시오:**
 
 1. [Databricks Account Console](https://accounts.azuredatabricks.net/)로 이동
 2. 왼쪽 사이드바에서 `User management`를 클릭
-3. `Service Principal` → `Add service principal` 선택
-4. **App Client ID** (Azure의 Application ID) 붙여넣기
-5. Service Principal의 이름 생성
-6. `Add` 클릭
-7. `Account Admin` 역할 부여
-8. 모니터링할 각 워크스페이스에 `Workspace Admin` 역할 할당
-9. `Metastore Admin` 그룹 또는 역할에 추가
+3. `Service principals` → `Add service principal` 선택
+4. **Databricks managed**를 선택하고 이름 입력 (예: "SAT-Service-Principal") 후 `Add` 클릭
+   - 기존 **Microsoft Entra ID** 애플리케이션을 사용하려면 대신 *Microsoft Entra ID managed*를 선택하고 Application (client) ID를 붙여넣으십시오. 어느 쪽이든 동작하며, SAT에는 단계 2에서 만드는 Databricks OAuth secret만 필요합니다.
+5. `Account Admin` 역할 부여
+6. 모니터링할 각 워크스페이스에 `Workspace Admin` 역할 할당
+7. `Metastore Admin` 그룹 또는 역할에 추가
+8. 분석하려는 각 워크스페이스에 Service Principal 추가
 
 <div className='bg-gray-100 p-4 rounded-lg mb-6'>
   <img src={useBaseUrl('/img/azure_role_assignment.png')} alt="역할 할당" />
@@ -106,22 +66,38 @@ App Registration을 사용하면 SAT가 Azure 서비스 및 Databricks로 인증
 - [Workspace Admin 역할](https://learn.microsoft.com/en-us/azure/databricks/admin/users-groups/service-principals#assign-a-service-principal-to-a-workspace-using-the-account-console) (**각 워크스페이스**)
 - [Metastore 관리자 그룹](https://learn.microsoft.com/en-us/azure/databricks/data-governance/unity-catalog/manage-privileges/admin-privileges#who-has-metastore-admin-privileges) 멤버십
 
-📚 [Service Principal에 대해 자세히 알아보기](https://learn.microsoft.com/en-us/azure/databricks/admin/users-groups/service-principals#--databricks-and-microsoft-entra-id-formerly-azure-active-directory-service-principals)
+</AccordionItem>
+
+---
+
+## 단계 2: Databricks OAuth Secret 생성
+
+<AccordionItem question="OAuth secret을 만드는 방법">
+
+**Databricks Account Console에서:**
+
+1. 단계 1에서 만든 Service Principal 열기
+2. `Secrets` 섹션 → **OAuth secrets** 아래에서 `Generate secret` 클릭
+3. **`Secret`과 `Client ID`를 즉시 복사하여 저장하십시오** (secret은 한 번만 표시됩니다)
+
+이것은 표준 `client_id` / `client_secret` OAuth 흐름에 사용하는 <strong>Databricks</strong> OAuth secret이며, AWS 및 GCP와 같은 모델입니다. Azure AD의 "Certificates & secrets" 클라이언트 secret은 만들지 <strong>않습니다</strong>.
+
+📚 [Service Principal용 Databricks OAuth (M2M)에 대해 자세히 알아보기](https://learn.microsoft.com/en-us/azure/databricks/dev-tools/auth/oauth-m2m)
 
 </AccordionItem>
 
 ---
 
-## 단계 4: 설치 실행
+## 단계 3: 설치 실행
 
 <Admonition type="note" title="필요한 자격 증명">
-시작하기 전에 다음 자격 증명을 준비하십시오:
+앱의 <strong>앱 내 설정(in-app setup)</strong>을 위해 다음을 준비하십시오(`install.sh` 실행 중이 아니라 설치 후 앱에서 입력합니다):
 
 - 🔑 **Databricks 계정 ID**
-- 🔑 **Azure Tenant ID**
-- 🔑 **Azure 구독 ID**
-- 🔑 **Azure App Client ID** (단계 1)
-- 🔑 **Azure App Client Secret** (단계 2)
+- 🔑 **Service Principal Client ID** (단계 1)
+- 🔑 **Databricks OAuth Secret** (단계 2)
+
+Azure 테넌트 ID나 구독 ID는 필요하지 않습니다.
 </Admonition>
 
 ### 설치 단계
@@ -160,8 +136,16 @@ chmod +x install.sh
 
 ---
 
-<Admonition type="note" title="권한 분석 앱 설정">
-권한 분석 앱을 설정하고 올바르게 실행되도록 하려면 [권한 분석 설정](../terraform/index.mdx#permissions-analysis-setup) 섹션을 참조하십시오.
+<Admonition type="note" title="앱에서 설정 마무리">
+`install.sh`가 앱을 배포한 후 앱을 열고(**Compute → Apps → security-analysis**) 앱 내 설정을 완료하십시오. 결과 카탈로그/스키마, SQL 웨어하우스, 그리고 (선택 사항) 계정 전체 데이터를 위한 계정 자격 증명을 설정합니다. 권한 분석은 앱에 내장되어 있으므로 따로 구성할 앱이 없습니다.
+</Admonition>
+
+<Admonition type="info" title="앱 배포 — 소스 폴더 선택">
+`install.sh`는 앱 코드를 <strong>`/Workspace/Applications/SAT/files/app/security-analysis-tool`</strong>에 업로드하고 배포까지 수행합니다. **Databricks Apps UI**(Compute → Apps → security-analysis → Deploy)에서 배포하거나 재배포하는 경우에는 반드시 이 폴더를 앱의 <strong>소스 코드 경로(source code path)</strong>로 선택해야 합니다. CLI에서는 `databricks apps deploy security-analysis --source-code-path /Workspace/Applications/SAT/files/app/security-analysis-tool`이 같은 작업입니다.
+</Admonition>
+
+<Admonition type="tip" title="여러 워크스페이스 스캔">
+SAT가 설치된 워크스페이스 외의 워크스페이스까지 다루려면, 스캔하려는 각 워크스페이스에 SAT 서비스 주체를 <strong>워크스페이스 관리자(workspace admin)</strong>로 추가한 다음, 앱에서 **Data Collection → Manage**를 열고 **Compute & scope**를 **Multiple workspaces**로 설정하고(Multiple로 전환하면 워크스페이스 동기화가 자동으로 실행됩니다), 패널의 "Will scan: N workspaces" 개수를 확인하십시오. 나중에 서비스 주체를 관리자로 추가하거나 제거할 때마다 **Manage → Sync workspaces**를 사용하십시오. 전체 워크플로는 [사용 가이드](../../usage.mdx)를 참조하십시오.
 </Admonition>
 
 축하합니다! 🎉 Azure Databricks에서 SAT를 성공적으로 설치했습니다.
@@ -179,15 +163,14 @@ SAT는 이제 Databricks 워크스페이스를 분석할 준비가 되었습니�
 설치 중 문제가 발생한 경우:
 
 **일반적인 문제:**
-- ✓ 자격 증명이 올바른지 다시 확인
-- ✓ Azure 및 Databricks 환경에서 필요한 권한이 있는지 확인
+- ✓ 자격 증명이 올바른지 다시 확인 — 클라이언트 secret은 Azure AD의 "Certificates & secrets" 클라이언트 secret이 아니라 <strong>Databricks OAuth secret</strong>(단계 2)이어야 합니다
+- ✓ Service Principal에 **Account Admin**(및 각 워크스페이스의 **Workspace Admin**)이 있는지 확인
 - ✓ Service Principal이 모든 워크스페이스에 추가되었는지 확인
 - ✓ 메타스토어가 워크스페이스에 연결되어 있는지 확인
-- ✓ App Registration이 구독에 "Reader" 역할을 가지고 있는지 확인
 
 **리소스:**
 - [FAQ 페이지](../../faq.mdx)에서 일반적인 질문 검토
-- [진단 노트북](../../troubleshooting.mdx)을 사용하여 설정 확인
+- 앱 내 요구 사항 확인(**Settings → Re-run setup**)을 사용하여 설정 확인
 - [문제 해결 가이드](../../troubleshooting.mdx)에서 특정 오류 확인
 
 **여전히 도움이 필요하신가요?** sat@databricks.com으로 문의하십시오.
@@ -198,5 +181,5 @@ SAT는 이제 Databricks 워크스페이스를 분석할 준비가 되었습니�
 
 ## 참조
 
-- [Azure App Registration](https://docs.microsoft.com/en-us/azure/active-directory/develop/quickstart-register-app)
+- [Service Principal용 Databricks OAuth (M2M)](https://learn.microsoft.com/en-us/azure/databricks/dev-tools/auth/oauth-m2m)
 - [Azure의 Databricks Service Principal](https://learn.microsoft.com/en-us/azure/databricks/admin/users-groups/service-principals#--databricks-and-microsoft-entra-id-formerly-azure-active-directory-service-principals)

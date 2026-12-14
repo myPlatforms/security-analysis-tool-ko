@@ -28,8 +28,8 @@ const Hero = () => {
 
       {/* Description */}
       <p className="text-lg text-center text-balance mb-8">
-        SAT는 Databricks 계정 및 워크스페이스 구성을 분석하여, Databricks 보안 모범사례를 따르도록 권고 사항을 제공합니다. <br/>
-        <span className="text-sm text-gray-500">(Databricks 공식 문서의 비공식 한글 번역본)</span>
+        SAT는 시크릿 스캔, 권한 및 리소스 분석, 그 밖의 특화된 유틸리티를 포함해 Databricks 환경을 위한 추가 보안 분석 기능을 제공합니다. Databricks 보안 모범사례에 기반한 핵심 보안 상태 관리와 권고 사항은 <a href="https://docs.databricks.com/aws/en/admin/governance-hub/security" className="underline text-blue-500 hover:text-blue-700">Governance Hub의 Security 탭</a>을 사용하세요. Governance Hub Security Posture Management는 현재 Private Preview 단계입니다. 액세스가 필요하면 담당 어카운트팀에 문의하세요. <br/>
+        <span className="text-sm text-gray-500">(Databricks 공식 문서 기반으로 작성된 한국어 버전)</span>
       </p>
 
       {/* Call to Action Buttons */}
