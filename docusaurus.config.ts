@@ -11,7 +11,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'SAT (한글)',
-  tagline: 'Security Analysis Tool(SAT)은 고객의 Databricks 계정 및 워크스페이스 보안 구성을 분석합니다. (비공식 한글 번역본)',
+  tagline: 'Security Analysis Tool(SAT)은 고객의 Databricks 계정 및 워크스페이스 보안 구성을 분석합니다. (공식 문서 기반으로 작성된 한국어 버전)',
   favicon: 'img/logo.svg',
 
   url: 'https://myplatforms.github.io',
@@ -108,7 +108,7 @@ const config: Config = {
     footer: {
       links: [
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} Databricks, Inc. · 비공식 한글 번역본 — <a href="https://github.com/databricks-industry-solutions/security-analysis-tool">원문 리포지토리</a> / <a href="https://databricks-industry-solutions.github.io/security-analysis-tool/">원문 문서</a>. Databricks License에 따라 번역·재배포됨. Built with Docusaurus.`,
+      copyright: `Copyright © ${new Date().getFullYear()} Databricks, Inc. · 공식 문서 기반으로 작성된 한국어 버전 — <a href="https://github.com/databricks-industry-solutions/security-analysis-tool">원문 리포지토리</a> / <a href="https://databricks-industry-solutions.github.io/security-analysis-tool/">원문 문서</a>. Databricks License에 따라 번역·재배포됨. Built with Docusaurus.`,
     },
     prism: {
       theme: prismThemes.oneLight,

@@ -10,20 +10,20 @@ import FeatureCards from '@site/src/components/FeatureCards';
 
 # 기능
 
-<strong>Security Analysis Tool (SAT)</strong>는 Databricks 배포의 보안 상태를 개선하기 위해 설계된 가시성 유틸리티입니다. 이를 통해 정립된 보안 모범 사례로부터의 편차를 파악하고 Databricks 워크스페이스의 보안 건강 상태를 모니터링할 수 있습니다.
+<strong>Security Analysis Tool (SAT)</strong>는 Databricks용 보안 상태(security-posture) 앱입니다. 계정 전체에서 <strong>누가 무엇에 액세스할 수 있는지</strong>, 그리고 그 액세스가 어디에서 위험한지를 확인하고, 노트북 소스와 클러스터 구성에 노출된 <strong>하드코딩된 시크릿</strong>을 찾는 일을 모두 하나의 Databricks App에서 할 수 있습니다.
 
-<Admonition type="tip" title="0.8.0의 새로운 기능">
+<Admonition type="tip" title="1.0의 새로운 기능">
 
-- **11개의 새로운 검사**: 데이터 보호, 거버넌스, 정보 보안 및 접근, 네트워크 보안, 정보성에 걸쳐.
-- **라이브 이그레스 테스트(NS-14)** — 구성만 확인하는 것이 아닌 컴퓨팅에서 실제 네트워크 동작을 탐사하는 첫 SAT 검사.
-- **Permissions Analysis의 사용자별 정체성** — 앱이 이제 호출 사용자로 쿼리를 실행하며, Unity Catalog가 권한을 직접 적용합니다.
-- **확대된 시크릿 스캔** — FUSE 마운트를 통해 참조되는 클러스터 초기화 스크립트가 이제 `spark_env_vars`와 함께 스캔됩니다.
-- [업그레이드 가이드](../upgrade)에서 0.7.x에서 업그레이드할 때의 동작 변경사항을 참조하세요.
+- **하나의 Databricks App** — 설정, 데이터 수집, 권한 분석, 시크릿 스캔, 알림, 보안 어시스턴트가 이제 하나의 앱입니다.
+- **앱 내 설정 및 작업 프로비저닝** — 앱에서 카탈로그/스키마와 웨어하우스를 선택하면, 앱이 자체 수집 작업을 생성하고 예약합니다. 가져올 노트북이 없습니다.
+- **앱 내 제어** — 스캔 범위, Serverless 대 클래식 컴퓨팅, 노트북/폴더 수집, 시크릿 스캔 범위와 사용자 지정 탐지 규칙을 모두 UI에서 설정합니다.
+- **사용자별 권한 부여(OBO)** — 쿼리가 로그인한 사용자로 실행되므로 Unity Catalog가 각 사용자의 권한을 적용합니다. 알림 관리는 관리자로 제한됩니다.
+- **폐지** — 핵심 보안 상태 검사는 이제 [Databricks Governance Hub Security 탭](https://docs.databricks.com/aws/en/admin/governance-hub/security)에서 기본 제공되므로, 검사와 기존 대시보드(General 및 Executive), Initializer/Driver 노트북 워크플로는 더 이상 SAT에 포함되지 않습니다. [업그레이드 가이드](../upgrade)를 참조하세요.
 
 </Admonition>
 
 <div className='bg-gray-100 p-4 rounded-lg mb-6'>
- <img src={useBaseUrl('/img/sat_functionality.png')} alt="SAT 기능 개요" />
+ <img src={useBaseUrl('/img/sat_app_home.png')} alt="SAT 앱 홈 페이지" />
 </div>
 
 ---
@@ -32,24 +32,19 @@ import FeatureCards from '@site/src/components/FeatureCards';
 
 <FeatureCards features={[
   {
-    title: 'General Dashboard',
-    href: 'general-dashboard',
-    description: '모든 범주에 걸친 상세 보안 발견 사항을 포함한 종합 대시보드입니다. Databricks 보안 상태를 중앙에서 보는 뷰를 제공합니다.'
-  },
-  {
-    title: 'Executive Dashboard',
-    href: 'executive-dashboard',
-    description: '이해관계자 및 임원진을 위해 설계된 고수준 뷰입니다. 보안 상태를 빠르게 개요할 수 있도록 핵심 발견 사항을 통합합니다.'
+    title: 'The SAT App',
+    href: 'the-app',
+    description: '권한 분석, 시크릿 스캔, 알림, 보안 어시스턴트를 한곳에 모은 단일 앱 인터페이스입니다.'
   },
   {
     title: 'Permissions Analysis',
     href: 'permissions-analysis',
-    description: 'Databricks 환경 전체에서 누가 어떤 리소스에 접근할 수 있는지를 보여주는 그래프 기반 권한 분석입니다.'
+    description: 'Databricks 계정 전체에서 누가 어떤 리소스에 접근할 수 있는지, 그리고 권한 상승 및 가장 위험을 보여주는 그래프 기반 분석입니다.'
   },
   {
     title: 'Secret Scanning',
-    href: 'cluster-secrets-scanning',
-    description: '800개 이상의 탐지기 패턴을 포함한 TruffleHog를 사용하여 노트북 및 클러스터 구성 전반에 걸친 종합 시크릿 탐지입니다.'
+    href: 'secret-scanning',
+    description: 'TruffleHog를 사용하여 노트북 소스와 클러스터 구성 전반의 시크릿을 탐지하며, 앱 내 스캔 설정과 사용자 지정 탐지 규칙을 제공합니다.'
   }
 ]} />
 
@@ -57,48 +52,21 @@ import FeatureCards from '@site/src/components/FeatureCards';
 
 ## SAT 작동 원리
 
-SAT는 일반적으로 환경 내에서 자동 워크플로우로 일일 실행됩니다:
+앱이 자체 수집 작업을 프로비저닝하고 일정에 따라 실행합니다(필요할 때 직접 실행할 수도 있습니다):
 
 * **데이터 수집**  
-  REST API를 통해 Databricks 계정 및 워크스페이스에서 구성 세부 정보를 수집합니다.
+  수집 작업이 Databricks 계정 및 워크스페이스 API를 조회하여 ID, 리소스, 권한 관계의 그래프를 구성하고, 노트북 소스와 클러스터 구성에서 노출된 시크릿을 스캔합니다.
 
 * **이력 추적**  
-  결과를 스토리지 환경 내의 Delta 테이블에 유지하여 이력 추적 및 추세 분석을 지원합니다.
+  결과는 선택한 Unity Catalog 스키마의 Delta 테이블에 유지되어 이력 추적 및 추세 분석을 지원합니다.
 
-* **중앙식 보고**  
-  결과를 중앙식 Databricks SQL 대시보드에 표시하며, 이해관계자들이 관련 워크스페이스 설정을 검토할 수 있도록 5가지 구분된 섹션으로 분류됩니다.
-
----
-
-## 보안 범주
-
-SAT는 5가지 주요 범주에 걸쳐 **65개 이상의 보안 모범 사례**를 평가합니다:
-
-* **Network Security** - 네트워크 정책, VPC 구성 및 네트워크 격리(0.8.0부터 컴퓨팅에서의 라이브 이그레스 테스트 포함)
-* **Identity & Access** - 사용자 관리, 그룹 멤버십 및 접근 제어
-* **Data Protection** - 암호화, 데이터 분류 및 데이터 거버넌스
-* **Governance** - 규정 준수, 감사 로깅 및 정책 시행
-* **Informational** - 지속적 개선을 위한 관찰 및 권장사항
-
-각 검사에 대한 클라우드 적용 가능성은 `configs/security_best_practices.csv`에 기록됩니다. 기본 API가 모든 클라우드에서 사용 불가능한 경우 일부 검사는 AWS 전용 또는 AWS+GCP 전용입니다.
-
-**심각도 수준:**
-* **High** - 즉시 주의가 필요한 중대한 문제
-* **Medium** - 곧 해결해야 할 중요 문제
-* **Low** - 지속적 개선을 위한 경미한 문제
-
-### 라이브 동작 테스트 (0.8.0의 신규)
-
-대부분의 SAT 검사는 구성을 검사하고 편차를 보고합니다. **NS-14**는 실제 동작을 수행하는 첫 SAT 검사입니다. 이는 SAT 드라이버 컴퓨팅에서 실행되고 이그레스 제어가 실제로 아웃바운드 트래픽을 차단하는지 확인하기 위해 공개 대상의 작은 집합을 탐사합니다.
-
-* 제한적인 이그레스 제어가 있는 워크스페이스에서 탐사는 *실패할 것으로 예상*됩니다. NS-14는 "egress blocked"을 보고하며, 이것이 **통과** 상태입니다.
-* 이그레스 제제한이 없는 워크스페이스에서 탐사가 성공하고 NS-14는 도착지를 도달 가능으로 보고합니다.
-
-이는 NS-14를 이그레스 구성에 대한 실제 스팟 검사로 유용하게 만듭니다. 즉, 네트워크 제어가 종이 위의 규정만 아닌 실제로 업무를 수행하는지 알려줍니다.
+* **앱 내 보고**  
+  모든 내용을 앱에서 탐색합니다. 로그인한 사용자로 조회하므로 Unity Catalog가 볼 수 있는 범위에 사용자 본인의 권한을 적용합니다. 따로 게시하거나 공유할 대시보드가 없습니다.
 
 ---
 
 ## 시작하기
 
-* [**설치 가이드**](../installation/) - 표준 설치 또는 Terraform을 사용하여 SAT 설정
-* [**사용 가이드**](../usage) - 워크플로우 실행, 대시보드 보기 및 보안 검사 사용자 정의에 대한 지침
+* [**SAT 앱**](./the-app) - 앱의 구성
+* [**설치 가이드**](../installation/) - 표준 설치 프로그램 또는 Terraform을 사용하여 SAT 앱 배포
+* [**사용 가이드**](../usage) - 앱 내 설정 완료, 수집 실행, 결과 보기, 알림 구성

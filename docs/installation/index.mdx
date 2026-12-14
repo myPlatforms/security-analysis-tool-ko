@@ -10,24 +10,25 @@ import Admonition from '@theme/Admonition';
 
 <Admonition type="note" title="참고">
 
-* **SAT v0.2.0** 이상에서는 Unity Catalog에 대한 완전한 지원을 제공합니다. 이제 hive_metastore로 제한되지 않고 자신의 카탈로그를 선택할 수 있습니다. 또한 스키마 이름을 자유롭게 선택할 수 있습니다.
+* **Unity Catalog:** SAT는 결과를 Unity Catalog 스키마에 저장합니다. 카탈로그와 스키마 이름은 앱의 앱 내 설정에서 선택합니다.
 
 * **배포 요구사항**
-  * **AWS/GCP:** Databricks 계정당 워크스페이스마다 최소한 하나의 SAT 설정이 필요합니다.
-  * **Azure:** Azure 구독당 워크스페이스마다 최소한 하나의 SAT 설정이 필요합니다.
-  * SAT는 구성된 Service Principal을 사용하여 계정 및 워크스페이스 API를 호출함으로써 설정을 액세스하고 분석합니다. 아래 링크된 설정 가이드의 지침을 따라 분석하려는 모든 워크스페이스에 Service Principal을 추가해야 합니다. 특정 워크스페이스를 분석 대상에서 <strong>제외</strong>하려는 경우 해당 워크스페이스에 Service Principal을 추가하지 마십시오.
+  * <strong>Databricks 계정당 SAT 앱 하나</strong>가 **AWS**, **Azure**, **GCP** 모두에서 해당 계정의 모든 워크스페이스를 모니터링합니다. Azure에서도 구독 단위가 아니라 <strong>Databricks 계정</strong> 단위입니다(구독별로 따로 배포할 필요가 더 이상 없습니다). 다른 Databricks 계정에는 별도의 SAT 앱이 필요합니다.
+  * 계정 전체 데이터를 수집하려면 서비스 주체에 <strong>Account admin</strong> 역할을 부여합니다(자격 증명은 앱 설정에서 입력합니다). 워크스페이스의 리소스 수준 결과와 시크릿 스캔을 위해서는 앱의 서비스 주체를 해당 워크스페이스의 <strong>워크스페이스 관리자(workspace admin)</strong>로 추가한 다음, 앱에서 **Data Collection → Manage → Sync workspaces**를 실행하여 반영합니다. 워크스페이스를 제외하려면 서비스 주체를 제거하거나(또는 추가하지 않고) 다시 동기화합니다.
   
 * **네트워킹 및 액세스 고려사항**
 
-  * IP Access Control List(ACL)가 활성화된 계정 및 대상 워크스페이스를 분석하기 위해 Serverless 또는 Classic Compute에서 실행되는 SAT는 해당 ACL이 SAT 워크스페이스에서의 액세스를 허용하도록 업데이트되어야 합니다.
-    * IP Access Control List(ACL)가 계정 수준에서 활성화되어 있고 Serverless에서 SAT를 실행 중인 경우 계정 수준 API를 허용 목록에 추가해야 하면 계정 담당자에게 문의하십시오.
-  * Serverless Compute에서 실행되는 SAT는 SAT 워크스페이스에 송신 제어가 구성된 경우 다른 워크스페이스에 액세스할 수 없습니다. 이 경우 대상 워크스페이스에서 별도의 SAT를 구성하여 분석을 수행해야 합니다.
+  SAT의 수집 작업은 앱의 서비스 주체로 실행되며, 네트워크를 통해 Databricks <strong>계정 API</strong>와 모니터링 대상 각 워크스페이스의 **REST API**에 접근합니다. 일반적인 제약은 도구 자체가 아니라 도달 가능성(reachability)입니다.
+
+  * **워크스페이스 IP 액세스 목록** — 워크스페이스의 리소스 수준 결과를 수집하려면 SAT 작업 컴퓨팅이 해당 워크스페이스의 API에 도달할 수 있어야 합니다. 워크스페이스에 IP 액세스 목록이 있으면 SAT 컴퓨팅의 송신(egress)을 허용하십시오. 그렇지 않으면 해당 워크스페이스는 건너뛰고 도달 불가로 기록됩니다(다른 워크스페이스의 수집은 계속됩니다).
+  * **계정 수준 IP 액세스 목록** — 계정 전체 수집기는 계정 콘솔 API를 호출합니다. 계정 수준 IP 액세스 목록이 적용되어 있고 SAT가 Serverless(송신 IP가 고정된 워크스페이스 IP가 아님)에서 실행되는 경우, 계정 수준 API 접근을 허용 목록에 추가하는 방법을 담당 어카운트팀에 문의하십시오.
+  * **Serverless 송신 제어 / 네트워크 격리 워크스페이스** — SAT 워크스페이스의 Serverless 송신이 제한되어 있거나 대상 워크스페이스가 네트워크로 격리되어 있으면 SAT는 해당 워크스페이스를 원격으로 수집할 수 없습니다. 앱의 <strong>수집 범위(collection scope)</strong>를 <strong>현재 워크스페이스(current workspace)</strong>(기본값)로 두고, 그러한 각 워크스페이스 안에 SAT 앱을 배포하여 로컬에서 분석하십시오. 그 밖의 경우 Serverless에서의 다중 워크스페이스 수집은 <strong>Serverless 워크스페이스 간 액세스(serverless cross-workspace access)</strong>(미리 보기 — 활성화는 담당 어카운트팀에 요청)에 의존합니다. 도달할 수 없는 워크스페이스는 실행 전체를 실패시키지 않고 오류 없이 건너뛰며(fail soft) 기록됩니다.
 
 * **검토 및 준수**
 
   SAT 보고서를 바탕으로 보안 개선을 구현하기 전에:
     * 비즈니스 관계자, 관리자, 보안 팀 및 감사자와 함께 보고서를 검토하십시오.
-    * 모든 편차가 완화 조치를 필요로 하는 것은 아닙니다 — 조직의 보안 요구사항에 따라 권장사항을 평가하십시오.
+    * 모든 발견 사항이 조치를 필요로 하는 것은 아닙니다 — 조직의 보안 요구사항에 따라 평가하십시오.
     * 일부 권장사항은 **비용 영향** 또는 <strong>종속성 제한</strong>이 있을 수 있습니다.
     * 보안 설정을 변경하기 전에 개별 기능 문서를 참조하여 영향을 완전히 이해하십시오.
     * SAT는 Databricks 배포의 보안 설정을 확인하는 데 도움을 주기 위해 설계된 생산성 도구입니다. 배포의 보안 태세에 대한 인증서 또는 공식적인 증명으로 사용되도록 의도되지 않았습니다.
@@ -40,17 +41,17 @@ import Admonition from '@theme/Admonition';
 
 <Admonition type="note" title="참고">
 
-SAT는 특히 Databricks **Premium** 또는 **Enterprise** 계층의 고객에게 유리합니다. 대부분의 검사 및 권장사항에는 이 계층 이상에서만 사용 가능한 보안 기능이 포함되어 있습니다.
+SAT는 특히 Databricks **Premium** 또는 **Enterprise** 계층의 고객에게 유리합니다. 이 계층에서는 Unity Catalog와 SAT가 분석하는 더 풍부한 액세스 제어를 사용할 수 있습니다.
 
 </Admonition>
 
 설치를 진행하기 전에 다음 사전 요건을 확인하십시오:
 
-- Python 3.9 이상
+- Python 3.9 이상 (설치 프로그램을 로컬에서 실행하기 위해)
 - 프로필이 로그인된 Databricks CLI 설치 ([여기](https://docs.databricks.com/en/dev-tools/cli/install.html) 참조)
-- Databricks 계정 ID
-- Databricks SQL Warehouse (SQL 대시보드를 실행하기 위해)
-- 워크스페이스에서 PyPI 액세스 (SAT 유틸리티 라이브러리를 설치하기 위해)
+- Databricks SQL Warehouse (앱이 분석 쿼리와 알림을 실행하는 데 사용하며, 설치 프로그램이 생성할 수도 있습니다)
+- *(선택 사항, 계정 전체 데이터용)* Databricks **계정 ID**와 **Account admin** 역할을 가진 서비스 주체 — 설치 시점이 아니라 앱 설정에서 입력합니다
+- 설치 프로그램을 실행하는 머신에서 PyPI 액세스 (설치 프로그램의 Python 의존성을 설치하기 위해)
 
 클라우드 플랫폼 중 Databricks가 호스팅되는 곳에 SAT를 설정할 수 있습니다. 클라우드 제공자별 설정 가이드를 따르십시오:
 
@@ -68,32 +69,34 @@ SAT는 Terraform을 사용하여 배포할 수 있습니다. 조직에서 Terraf
 
 </Admonition>
 
+<Admonition type="note" title="수동 설치 (CLI / install.sh / Terraform 없이)">
+
+`install.sh`, Terraform, Databricks CLI를 사용하고 싶지 않다면 Databricks UI에서 앱을 배포할 수 있습니다.
+
+1. <strong>코드를 워크스페이스로 가져오기</strong> — SAT 리포지토리를 **Git 폴더**로 추가하거나(**Repos → Add repo**에 GitHub URL 붙여넣기), GitHub에서 리포지토리 ZIP을 내려받아 `app/security-analysis-tool/` 폴더를 워크스페이스 폴더에 업로드합니다.
+2. <strong>앱 생성</strong> — **Compute → Apps → Create app**에서 이름을 `security-analysis`로 지정하고, 소스를 1단계의 `app/security-analysis-tool` 폴더로 지정합니다. 이 폴더에는 번들된 수집 노트북과 SAT SDK(`assets_data.py`와 `lib/`)를 포함해 앱에 필요한 모든 것이 이미 들어 있습니다.
+3. <strong>앱 리소스 추가</strong> — 앱의 **Edit** 화면에서 **SQL warehouse** 리소스(CAN USE)를 바인딩하고, **User authorization**에서 `sql`과 `genie` 범위를 추가합니다. (`install.sh`와 Terraform은 이를 자동으로 설정하며, 수동 설치에서는 여기서 설정합니다.)
+4. 앱을 <strong>배포(Deploy)</strong>한 다음 **Open**으로 열고 앱 내 설정(카탈로그/스키마, SQL 웨어하우스, 선택 사항으로 계정 자격 증명)을 완료합니다. 이후 앱이 자체 수집 작업을 프로비저닝하므로 노트북을 직접 가져올 필요가 없습니다.
+
+자동화된 경로(`install.sh`, Terraform)는 이 단계를 그대로 대신 수행합니다. 수동으로 해도 결과는 같습니다.
+
+</Admonition>
+
 ## SAT 제거
 <Admonition type="note" title="참고">
 
-SAT는 새 **security_analysis** 스키마와 함께 Delta 테이블을 생성합니다. 기존 SAT 사용자인 경우 다음 명령을 실행하십시오:
-
-### Hive Metastore 기반 스키마
+SAT는 설정 중에 선택한 Unity Catalog 스키마에 결과를 저장합니다. 결과를 제거하려면 해당 스키마를 삭제하십시오(카탈로그/스키마를 실제 값으로 바꾸십시오):
 
 ```sql
-  drop database security_analysis cascade;
-```
-
-### Unity Catalog 기반 스키마
-
-```sql
-  drop database <uc_catalog_name>.<schema_name> cascade;
+drop schema `<catalog>`.`<schema>` cascade;
 ```
 
 </Admonition>
 ### 표준 설정
 
-
+* **security-analysis** 앱 삭제 (**Compute → Apps**)
+* SAT가 프로비저닝한 수집 작업 삭제 (**Application: SAT** 태그가 붙어 있습니다 — 예: *SAT Initializer*, *SAT Permissions Analysis - Data Collection*, 계정 보고서 작업, *SAT Secrets Scanner*)
 * **/Workspace/Applications/SAT** 폴더 삭제
-* 다음 워크플로우 삭제:
-  * **SAT Initializer Notebook**
-  * **SAT Driver Notebook**
-* **SAT** 대시보드 삭제
 
 ### Terraform 설정
-* **terraform destroy** 명령 실행
+* **terraform destroy** 명령 실행 (그런 다음 위와 같이 앱이 프로비저닝한 작업을 제거)

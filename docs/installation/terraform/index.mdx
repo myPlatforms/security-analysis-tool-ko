@@ -8,7 +8,7 @@ import Admonition from '@theme/Admonition';
 # Terraform 설치
 
 <Admonition type="warning" title="Unity Catalog 필수">
-**SAT v0.5.0 이상은 Unity Catalog이 필수입니다.** SAT를 설치하기 전에 Databricks 환경에서 Unity Catalog가 활성화되어 있는지 확인하세요.
+<strong>SAT에는 Unity Catalog가 필수입니다.</strong> SAT를 설치하기 전에 Databricks 환경에서 Unity Catalog가 활성화되어 있는지 확인하세요.
 </Admonition>
 
 <Admonition type="note" title="참고">
@@ -28,42 +28,17 @@ SAT는 Terraform을 사용하여 Databricks가 호스팅되는 모든 클라우�
 
 ---
 
-## 권한 분석 설정 {#permissions-analysis-setup}
+## 설치 후 {#after-installing}
 
-SAT 설치 후 다음과 같이 권한 분석 앱 설정을 완료합니다.
+Terraform 설치는 SAT 앱을 배포하고 앱의 SQL 웨어하우스를 바인딩합니다(`sql` 사용자 인증 범위가 자동으로 선언되므로 수동 UI 단계가 없습니다). 나머지는 앱에서 마무리합니다.
 
-### 1. Databricks CLI를 사용하여 앱 배포
+### 1. 앱 내 설정 완료
 
-앱 소스 코드를 실행 중인 앱에 배포합니다.
+**Compute → Apps → security-analysis → Open**을 열고 설정을 완료합니다. 결과 카탈로그/스키마, SQL 웨어하우스, (선택 사항) 계정 전체 데이터를 위한 계정 자격 증명, 그리고 범위와 컴퓨팅을 설정합니다. [사용 가이드](../../usage)를 참조하세요.
 
-**DABS 설치의 경우:**
-```bash
-databricks apps deploy sat-permissions-exp --source-code-path /Workspace/Applications/SAT/files/app/brickhound
-```
+### 2. 사용자별 읽기를 위한 Unity Catalog 액세스 부여
 
-**Terraform 설치의 경우:**
-```bash
-databricks apps deploy sat-permissions-exp --source-code-path /Workspace/Repos/Applications/SAT_TF/app/brickhound
-```
-
-<Admonition type="note" title="참고">
-앱 컴퓨팅이 시작되는 데 몇 분이 걸릴 수 있습니다. 다음 단계로 진행하기 전에 워크스페이스에서 **Compute > Apps > sat-permissions-exp**가 "running" 상태인지 확인하세요.
-</Admonition>
-
-### 2. 앱 리소스 및 사용자 인증
-
-SQL 웨어하우스, 시크릿, 그리고 앱에 필요한 `sql` 사용자 인증 범위는 SAT 설치 시 자동으로 선언됩니다(Terraform의 `databricks_app` 리소스 및 동등한 DABS 앱 리소스). **새로운 설치의 경우 수동 UI 설정이 필요하지 않습니다.**
-
-구성이 올바르게 적용되었는지 확인하려면 **Compute → Apps → sat-permissions-exp → Edit**를 열고 다음을 확인합니다.
-
-| 섹션 | 예상되는 항목 |
-|---|---|
-| 앱 리소스 | `warehouse` (SQL 웨어하우스, 사용 가능), `analysis_schema_name` (시크릿, 읽기 가능), `sql-warehouse-id` (시크릿, 읽기 가능) |
-| 사용자 인증 | `sql` 범위 존재 |
-
-### 3. Unity Catalog 권한 부여
-
-앱은 사용자 대신 인증을 사용하므로 각 호출자의 쿼리는 해당 사용자로 실행됩니다. Unity Catalog는 호출자의 권한을 권한 분석 테이블에 적용합니다. 권한 분석을 실행할 사용자 또는 그룹에 해당 테이블에 대한 `SELECT` 권한을 부여합니다.
+앱은 로그인한 사용자로(사용자 대신, on-behalf-of) 쿼리를 실행하므로, Unity Catalog는 각 호출자의 권한을 권한 분석 테이블에 적용합니다. 권한 분석을 실행할 사용자 또는 그룹에 해당 테이블에 대한 `SELECT` 권한을 부여합니다.
 
 ```sql
 GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_vertices             TO `<admin_group>`;
@@ -72,5 +47,5 @@ GRANT SELECT ON TABLE `<catalog>`.`<schema>`.brickhound_collection_metadata  TO 
 ```
 
 <Admonition type="tip" title="팁">
-`<catalog>`, `<schema>`, `<admin_group>`을 SAT 설치 시 사용한 값으로 바꾸세요. 사용자 인증 범위를 포함한 전체 설정 및 액세스 불가 배너의 동작 방식은 [권한 분석 페이지](../../functionality/permissions-analysis.mdx#user-authorization)에 설명되어 있습니다.
+`<catalog>`, `<schema>`, `<admin_group>`을 SAT 설치 시 사용한 값으로 바꾸세요. 사용자 인증과 액세스 불가 배너의 동작 방식에 대한 자세한 내용은 [권한 분석 페이지](../../functionality/permissions-analysis.mdx#user-authorization)에 있습니다.
 </Admonition>
